@@ -69,9 +69,23 @@ python3 -m pip install -e .          # stdlib + pytest only
 python3 -m pytest -q                 # 69 offline tests, no model calls
 ```
 
-The analysis and audit commands write their output into the run directory they are given, and the
-analysis code's cost fields have been renamed since the first run. To re-check the first run
-without touching the committed records, work on a copy:
+Run the protocol audit directly on the committed first run in read-only mode:
+
+```bash
+PYTHONPATH=src python3 -m agent_reliability.analysis.protocol_checks --check-only results/runs/20260927T192610Z-26ffea4d
+```
+
+The JSON report shows 12 episodes, 27 of 27 prompts reconstructed, and 27 missing raw traces in a
+fresh public checkout. It reports whether the available checks passed, covering prompt hashes,
+hidden-test leakage, recorded call metadata, frozen task and config hashes, and attempt records.
+The command exits 1 when the audit detects a problem or the run was stopped.
+
+Full verification of raw CLI events requires the original `raw/` files, which contain session IDs
+and local paths and are excluded from the public checkout. The recorded `protocol_audit.json`
+captures the original audit with those traces present.
+
+To regenerate metrics and an on-disk audit report, work on a copy. The analysis code's cost fields
+have been renamed since the first run:
 
 ```bash
 cp -r results/runs/20260927T192610Z-26ffea4d /tmp/arl-check
@@ -80,11 +94,8 @@ PYTHONPATH=src python3 -m agent_reliability.analysis.protocol_checks /tmp/arl-ch
 ```
 
 Checked on 2026-10-06: every count and ratio in the regenerated `metrics.json` matched the committed
-file; the cost section has a different schema (renamed keys plus added pricing fields). The full CLI event streams (`raw/`) are not committed because they contain
-session IDs and local paths, so a fresh clone can rerun the prompt, leakage and freeze checks but
-not the per-call raw-trace checks. Those passed at run time and are recorded in
-`protocol_audit.json`. A new experiment needs a logged-in Claude Code CLI and writes a new run
-directory:
+file; the cost section has a different schema (renamed keys plus added pricing fields).
+A new experiment needs a logged-in Claude Code CLI and writes a new run directory:
 
 ```bash
 PYTHONPATH=src python3 -m agent_reliability run --config configs/cross_review_v1.json

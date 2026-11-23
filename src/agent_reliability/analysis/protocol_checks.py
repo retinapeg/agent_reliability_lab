@@ -1,4 +1,4 @@
-"""Post-hoc protocol audit of one run directory. Reads files only; never calls a model.
+"""Post-hoc protocol audit of one run directory. Never calls a model.
 
 Checks, per episode and per call:
   1. prompt reconstruction: every coder/reviewer/reviser prompt is rebuilt from the recorded inputs
@@ -11,14 +11,14 @@ Checks, per episode and per call:
   4. freeze: task files and config hash match what `run.json` recorded at the start of the run.
   5. run directory: attempts written for every episode.
 
-Usage: python -m agent_reliability.analysis.protocol_checks results/runs/<run_id>
+Usage: python -m agent_reliability.analysis.protocol_checks [--check-only] results/runs/<run_id>
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
 from ..environments.coding.environment import HIDDEN, VISIBLE, Task
@@ -127,7 +127,7 @@ def audit(run_dir: Path, root: Path) -> dict:
                 raw = json.loads((run_dir / raw_path).read_text())
                 problems += [f"{where}: {p}" for p in raw_trace_problems(raw["events"])]
             elif call["provider"] != "scripted":
-                raw_missing += 1  # raw/ is gitignored; a fresh clone can only run checks 1, 2, 4, 5
+                raw_missing += 1  # raw/ is gitignored; only recorded call metadata is available
 
     frozen_tasks = {tid: Task(tid, root / cfg["tasks_dir"] / tid).file_hashes()
                     for tid in meta["tasks"]}
@@ -147,10 +147,17 @@ def audit(run_dir: Path, root: Path) -> dict:
 
 
 def main() -> int:
-    run_dir = Path(sys.argv[1])
-    report = audit(run_dir, Path.cwd())
-    (run_dir / "protocol_audit.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps(report, indent=2))
+    parser = argparse.ArgumentParser(description="Audit the protocol of a recorded run.")
+    parser.add_argument("run_dir", type=Path)
+    parser.add_argument("--check-only", action="store_true",
+                        help="Print the audit report without writing protocol_audit.json.")
+    args = parser.parse_args()
+
+    report = audit(args.run_dir, Path.cwd())
+    output = json.dumps(report, indent=2)
+    if not args.check_only:
+        (args.run_dir / "protocol_audit.json").write_text(output + "\n")
+    print(output)
     return 0 if report["passed"] else 1
 
 
