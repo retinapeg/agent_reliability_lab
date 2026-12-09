@@ -1,5 +1,7 @@
 # Agent Reliability Lab
 
+**Picking this up?** Start with [STATUS.md](STATUS.md): what works, the commands to run it, and what's next.
+
 ## Result
 
 ![Hidden bugs, reviewer verdicts, and revision fixes: two defective tasks first, then roman_to_int's false alarm against the hidden tests, then nine clean tasks](docs/result_grid.png)
