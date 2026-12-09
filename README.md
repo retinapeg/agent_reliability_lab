@@ -15,7 +15,7 @@ Does an independent model review catch coding defects that deterministic accepta
 
 **Why it matters:** Passing deterministic tests did not mean the agent's code was correct. Independent review found the failures the tests missed, but the oversight had its own cost and its own failure mode: a revision that changed nothing. It also raised one flag the hidden tests could not confirm, which on inspection describes a real spec violation the tests miss. A verification layer in an agent system is itself a system to evaluate, not a feature to assume helpful. Acceptance here is decided in code by a frozen rule (visible tests pass, and in the review configurations no finding above a fixed severity and confidence threshold); no model decides directly.
 
-**Status:** First run complete and frozen (run `20260927T192610Z-26ffea4d`). The harness is a small standard-library Python package that runs coder → tests → independent review → bounded revision, records every call and audits the run afterwards. Under active development: later commits added a coder mode that can read files and run the visible tests (a tool loop) and a config that uses the existing Codex CLI agent as coder, each exercised only in a short smoke run.
+**Status:** First run complete and frozen (run `20260927T192610Z-26ffea4d`). The harness is a small standard-library Python package that runs coder → tests → independent review → bounded revision, records every call and audits the run afterwards. Paused since 23 November 2026; next step is the full Codex batch. Later commits added a coder mode that can read files and run the visible tests (a tool loop) and a config that uses the existing Codex CLI agent as coder, each exercised only in a short smoke run.
 
 ## The first run
 
