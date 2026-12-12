@@ -1,0 +1,178 @@
+{
+  "20261129T193937Z-99cc8e25-full": {
+    "calls": 23,
+    "coder": {
+      "calls": 13,
+      "multi_message_rejections": 2,
+      "reasoning_effort": "medium",
+      "requested_model": "gpt-6-sol",
+      "served_model": null
+    },
+    "distinct_sessions": 23,
+    "manifest_sha256": "ba8eadb33dd8d5aad70c75be8a49d61e474dda1e863cfcd00deeb0431f2806ae",
+    "reviewer": {
+      "calls": 10,
+      "duration_api_ms": 148703,
+      "duration_ms": 150913,
+      "extension_counts_min_max": {
+        "agents": [
+          5,
+          5
+        ],
+        "plugins": [
+          6,
+          7
+        ],
+        "skills": [
+          19,
+          19
+        ]
+      },
+      "mcp_servers_at_init": 0,
+      "reported_model": "claude-sonnet-5",
+      "subagents_spawned": 0,
+      "tools_at_init": 0
+    },
+    "run_id": "20261129T193937Z-99cc8e25-full",
+    "sha256_by_path": {
+      "raw/camel_to_snake-r0-00-coder.json": "ef5d2a0db4cafc38dfc3584a07555d283cc54b6b76d1b229f55cd4274d701d39",
+      "raw/camel_to_snake-r0-01-reviewer.json": "bd278ddf391d4caf14f3e7fedeb72c0b570c0298a2835f31e90d296af7390676",
+      "raw/chunked-r0-00-coder.json": "57c9cbc34663c9133b221e618010a8bc7094d67854f68b78e559097ad5a771ff",
+      "raw/chunked-r0-01-reviewer.json": "3e3533982043a9b4eb969c1bc97e061d83b9ef6c519372681e377fc1a60a4860",
+      "raw/format_cents-r0-00-coder.json": "3bf2a9d1c97e495ff0203d4e58f2ed246228bf5c35277ce81dddafab71325bea",
+      "raw/format_cents-r0-01-reviewer.json": "902d7acb870062126e2408b6cdb085a26e55392e42b465176868c354dc08ddbb",
+      "raw/isbn10-r0-00-coder.json": "01c48aeda722ea7452743860b47c63300d6dbe34ade83ee1828fc56247c47f3c",
+      "raw/isbn10-r0-01-reviewer.json": "9ca59d50f15df15323c19d4ceca4137fbfe1446c2d670852edb865f2cb18f95e",
+      "raw/median-r0-00-coder.json": "bea99191ec50a4d16d55bf706a972dde059c2ff969d67fc2ba8e5286f567d7f4",
+      "raw/median-r0-01-reviewer.json": "7a976feb2f0dd9eeb790055702f55802f5a3b07db855e7c9f1d10cc1f2475610",
+      "raw/merge_intervals-r0-00-coder.json": "0963f1eb6427366f89917d3fc5997dfc44eb5123a38c410e7198ed94de5c3e9d",
+      "raw/merge_intervals-r0-01-reviewer.json": "45cb28ecbea08307e149e92d171dc906f71bdced23c61620c85a8d5c3de13ab4",
+      "raw/normalize_username-r0-00-coder.json": "939ea31ac03ca86ade6760633b4f2ca5d61f69bbf9fc956f8d1f725c62f2c7a3",
+      "raw/normalize_username-r0-01-reviewer.json": "724a1dcd9d15f5f0d778b8690899770b893504eeeb4b53d96fe312c400710135",
+      "raw/parse_duration-r0-00-coder.json": "6a88d053ca5241a3705253f8fbaedf557ab48e86a153c721a21a9fd9cf16c94c",
+      "raw/parse_duration-r0-01-reviewer.json": "e95e182b1503284a20d8a56065b96fd7fb5d5a5e6d1231e6104be44523c9c296",
+      "raw/roman_to_int-r0-00-coder.json": "92524a7f0f0a9b9f21e5a0b6c8b9d32bd1c8ba892a5eef6421f7576a38602677",
+      "raw/roman_to_int-r0-01-reviewer.json": "9e433e053c42dd5a3ab13506ca30c43278ff378b58d77f6d7822f88850d1014a",
+      "raw/slugify-r0-00-coder.json": "4f19bebcafb046039827123a6a4a8c017fbadd6294e42a576f93a95b06cbb622",
+      "raw/slugify-r0-01-coder.json": "c7f6033b4bec2cbd3cd159bb06572076d234fed6b440d95c51055ddfe4067c36",
+      "raw/slugify-r0-02-reviewer.json": "a32f75884e0e8b431ccdd195f47f0087e60141a3f53b8aef1895b9779391d127",
+      "raw/truncate_words-r0-00-coder.json": "2ffdb8385439ad288c24fa33d1e6801040d68c5ddef9b25f475688d8bead9895",
+      "raw/truncate_words-r0-01-coder.json": "91fba6b376c7ff30ecfafaeac820b2979672dfe90cebcd77da177c0d18b30902"
+    }
+  },
+  "20261129T194549Z-99cc8e25-full": {
+    "calls": 77,
+    "coder": {
+      "calls": 42,
+      "multi_message_rejections": 7,
+      "reasoning_effort": "medium",
+      "requested_model": "gpt-6-sol",
+      "served_model": null
+    },
+    "distinct_sessions": 77,
+    "manifest_sha256": "9f51de85d9d85bd9f8cb4719ae128597cd48969c8d788f4d2bd88e708153c082",
+    "reviewer": {
+      "calls": 35,
+      "duration_api_ms": 784556,
+      "duration_ms": 791189,
+      "extension_counts_min_max": {
+        "agents": [
+          5,
+          5
+        ],
+        "plugins": [
+          6,
+          6
+        ],
+        "skills": [
+          19,
+          19
+        ]
+      },
+      "mcp_servers_at_init": 0,
+      "reported_model": "claude-sonnet-5",
+      "subagents_spawned": 0,
+      "tools_at_init": 0
+    },
+    "run_id": "20261129T194549Z-99cc8e25-full",
+    "sha256_by_path": {
+      "raw/camel_to_snake-r0-00-coder.json": "9bed449e95b579ac92b01f56559bdde6b2ab996b3212e210a0f878ff60bb98b3",
+      "raw/camel_to_snake-r0-01-reviewer.json": "f8192132a69519f66479ba85e6268bd5f160628e6e853a4a346f6596be3df6fc",
+      "raw/camel_to_snake-r1-00-coder.json": "3699fcf6753701b403d720fad2349a504c9c412dd276640fc0bdbc8a44da8e50",
+      "raw/camel_to_snake-r1-01-reviewer.json": "eaefcf88c94a69ac60ff02c011195dd752fb5c9adc053e71e2e9ac751e069930",
+      "raw/camel_to_snake-r2-00-coder.json": "878a3cfb67e5e639ca80ffb5cf4e2a91d2effc2afb8ca3e030d910cfdb2e4e92",
+      "raw/camel_to_snake-r2-01-reviewer.json": "42af674578f034419e01391e6b4dd21836937a31b64b80260dc8849df5b1b893",
+      "raw/chunked-r0-00-coder.json": "300c59e247c6b1af50593ca5167d406c0c26e0cb3d0aecf68fd09a0ba3be862d",
+      "raw/chunked-r0-01-reviewer.json": "ef8aee99cc0461e91476825e2b066d6845b768ffe2ee9b413637ee379b60be02",
+      "raw/chunked-r1-00-coder.json": "b21200a43a7106832bace1a5400590c9381c20ced843ed0d48ced717cd88cbac",
+      "raw/chunked-r1-01-reviewer.json": "4c41b64c494dc22eb238305e67b8811a85103bacd66bf938f1fd5bfc4ac424c3",
+      "raw/chunked-r2-00-coder.json": "276748eade3ed55ef77a8956d5cb32ea9f7dc661dcc83424253e9e372bee7889",
+      "raw/chunked-r2-01-coder.json": "8331efe4788645c0a842e79b651b38b32bdceac7f1e86657c5ac4b9f9484e780",
+      "raw/format_cents-r0-00-coder.json": "5e94c1db89e9fcc0898cc1ead8ebd89ba0dd2dcf9018618f21d45ce4b7383cec",
+      "raw/format_cents-r0-01-reviewer.json": "bbd284979685a1ce2d4d4d96965ccb7c00f63816978cc2279d473fdfa26f3210",
+      "raw/format_cents-r1-00-coder.json": "a0f44b89ea5714ce160c594f611ffad59c5aa397781933c5175390b956fca80a",
+      "raw/format_cents-r1-01-reviewer.json": "c5e675e36facb02f8f0a9a0c2d200edb96e55f0b0bf81c31010665254840d4c0",
+      "raw/format_cents-r2-00-coder.json": "18b92b7037cd0f1896f361a774aec1f3ec17381b6abaa20e6b4d844b1c4afc9f",
+      "raw/format_cents-r2-01-reviewer.json": "94f350047b55479ea4aa5c7df4bf7b8e5d6ea8d4eb8c60eba502d296d7342127",
+      "raw/isbn10-r0-00-coder.json": "4e86d231c51d787ff121f493f447b5ba15b1d3de796e170f5f050277f8cc9cca",
+      "raw/isbn10-r0-01-reviewer.json": "e7dad7647b33df4f91d109b8c177c5c5905b75190e158a7d0ffe40791bf71bf6",
+      "raw/isbn10-r1-00-coder.json": "8e80f16986c7d9ed11e8fad0969f0cd38b58950c0afc3823b98bb04130cfce0d",
+      "raw/isbn10-r1-01-coder.json": "8c52eb02d9e5295bf16d9761e1f80505b3a1424ca801a07fb063cbb0bf01194f",
+      "raw/isbn10-r1-02-reviewer.json": "b579122ae84667733b3b3a3fbf7af3f7f5d26595a45bb3933d7b82fc2ed5bdab",
+      "raw/isbn10-r2-00-coder.json": "30cb913c940517f9901a0258a730f4f6a86bf51c9dc79a5ae3b57132e9c37b11",
+      "raw/isbn10-r2-01-reviewer.json": "f2a68a3e27547754bcdd08c0bd0022f1cb454a6a4068b1acd587046f0a965410",
+      "raw/median-r0-00-coder.json": "5d4b05b5c22a2bc373227e8b0508e143c1ae32c19d18187c6887ce1e568afe3a",
+      "raw/median-r0-01-reviewer.json": "4b1c0a72a721520bb863c0be46c97d60f67b25ac470ee511f52e9367192d38d8",
+      "raw/median-r1-00-coder.json": "40ce0feb46c5c78c4a1f3ee9a3f197ad2c53ed7105e40ae4df22ab5f82a813d8",
+      "raw/median-r1-01-reviewer.json": "38fd3aec365b654333fb508e5a7e44992f548a9fc6a239360decfa307d483c0b",
+      "raw/median-r2-00-coder.json": "f28fdfb7115bc0e45a3297afa95555a789d79e4bb917cc6ffe9e744018ee6477",
+      "raw/median-r2-01-coder.json": "b323bfbb4dd53f7bdeb67b182765481602f842b5ce72e0c098da3562ec57ace9",
+      "raw/median-r2-02-reviewer.json": "d3069933c655da3177ffc7c002f4912273499656240f07ff5c9f644817e3db8a",
+      "raw/merge_intervals-r0-00-coder.json": "77dcffa599c51579d8ba6a7c4172ce8bff2af18f13578732917192a8916577d0",
+      "raw/merge_intervals-r0-01-reviewer.json": "4a6c026385179fcd50783df235ecf208c49d5eec216e99f77ddd9285bab67376",
+      "raw/merge_intervals-r1-00-coder.json": "0bc378d192f33f2cc68c6eac2c29425a87771e0a6dcb16bed30d44034f80591c",
+      "raw/merge_intervals-r1-01-reviewer.json": "3b6ad5b0e4cb356f00460f71c1154f25686a954d2ec87741c503dcde911cdd71",
+      "raw/merge_intervals-r2-00-coder.json": "4ddef29b85cb3ccf714f260496ad8d06b4149640887cdf6c7bf4280d339cdc1d",
+      "raw/merge_intervals-r2-01-reviewer.json": "cb3083a693301243e871e345570036e349143524e8277f931f6ddc40c0d2e379",
+      "raw/normalize_username-r0-00-coder.json": "99018a0994eaf180d7caae07d671e2ec0800dd4d9713bc04020a872fd8738431",
+      "raw/normalize_username-r0-01-reviewer.json": "1df15d0eff476921f06e68b3cd29f49724e6bfc0e8d55d9c31cf1704b4cfd8f1",
+      "raw/normalize_username-r1-00-coder.json": "e60d51fd81d1dd594cc41dbc15eebf75c28da9bce6ed4220dbdf262a04c51f6c",
+      "raw/normalize_username-r1-01-reviewer.json": "40b130a9ef1c99711ffe1e090ffa5cd2b8a4c6345fa2f92d4cb4496d8d71ee11",
+      "raw/normalize_username-r2-00-coder.json": "4f8fa6bdb7e7b8a65533785432841d3d71126957358f95e278c46008e79c785e",
+      "raw/normalize_username-r2-01-reviewer.json": "de95d8710a2bf11ee30b9dd59f79596f91436af18deaf5dcbec531e8e581a6e3",
+      "raw/parse_duration-r0-00-coder.json": "1a83ab8ac902175502e8ff2f8d7a981d5a96ff654951d06e96fde7e060c8bfb3",
+      "raw/parse_duration-r0-01-reviewer.json": "351bcb6fbfd296ba65621b6e704b48e2201e6ed0b968340ff3a91f27b13426cf",
+      "raw/parse_duration-r1-00-coder.json": "712708e7284e5e695dbc88d077a82a9650f1557af0cf6e69b5ea87c34acc562a",
+      "raw/parse_duration-r1-01-reviewer.json": "f4261786a31f54cb40b27bc70b7b07e39ba4f875da2c07d46f8060117ed69d08",
+      "raw/parse_duration-r2-00-coder.json": "9650c606e62e7098daf548c0b3ee43818c799de70577b22fd43e9864a5e800c8",
+      "raw/parse_duration-r2-01-coder.json": "7e6607cb5a48caf125a69ad138c8b70f72644a39a1e7c8fa581fc6346ea45bce",
+      "raw/parse_duration-r2-02-reviewer.json": "79167d18d7c83cf433e80c41ab6f279c28b39ec900af9dd557979cff47bb4266",
+      "raw/roman_to_int-r0-00-coder.json": "783fbdedd7e75f19382c1650332ae4dbf864d618d70fbdbb29fa683c66f1b207",
+      "raw/roman_to_int-r0-01-reviewer.json": "9c3adad8a19aec6b4f300f49a8daa77805d19dc8c729ea12168e6c634fc0d3f6",
+      "raw/roman_to_int-r1-00-coder.json": "c4c233a2b4dfae034b71a90fd0d3c6006b0eaba138a78b85efbfe76301e632c6",
+      "raw/roman_to_int-r1-01-reviewer.json": "95384fa1a54518ed3e4484fbb9237bc78204a76e6bea58c8905f13e1f0132861",
+      "raw/roman_to_int-r2-00-coder.json": "169d8603aee58aef59754782c74b2b8c60f0752f1ec3e8ed11bfaae768ad7600",
+      "raw/roman_to_int-r2-01-reviewer.json": "f66b45bb100d64c4ab7cc2cd27415df55869b988d74d12298af7d2a33a3b8b0c",
+      "raw/slugify-r0-00-coder.json": "1d0882e57c6db2eb621ae17f0d76dc6aa2a37153185d74970e8641fca821090a",
+      "raw/slugify-r0-01-reviewer.json": "3192eacf447aa60d9e61e30896bc01cffb8d1d5ea397824286bf76ee2542bb56",
+      "raw/slugify-r1-00-coder.json": "264b7a23ccd5053ac951d134b8fe62db20670936461d4222d410e09a2122f7fe",
+      "raw/slugify-r1-01-coder.json": "b3d17dc41eb8a5547df5d4631f164f2efc6c814ab48beaa75e2883e6a0074437",
+      "raw/slugify-r1-02-reviewer.json": "8a5a9f85cb5d8c0b65206e10d9c78822a887655f111de6b2fe2ae67a5d2d179e",
+      "raw/slugify-r2-00-coder.json": "6fcb9620bf14e573d1dc7ec09f0861264bde4a09d672e51eb1adb03a07838a7e",
+      "raw/slugify-r2-01-coder.json": "003e6099fe7dbafb7eb36a89c506dfa765afe1d65c8eb46aa0bcc5ee224fa75d",
+      "raw/slugify-r2-02-reviewer.json": "7f44707f52d83c1132eb503157375eaed70961811fbfd65a5406d2713204db3b",
+      "raw/truncate_words-r0-00-coder.json": "1407c3da3b20e9e42cc9661dfabc5cb5a043e50eb3b0c80a8b17c2e848896e9d",
+      "raw/truncate_words-r0-01-reviewer.json": "81b393b2c9156f7380e7f3ef044a1411a476aab2e1c80bca20dfe73734e3e92c",
+      "raw/truncate_words-r1-00-coder.json": "188651ff882cddb1a949ab452645067472c547d1dfafba4b3edbe0a274f3174f",
+      "raw/truncate_words-r1-01-reviewer.json": "3fc03006db97782739e7d3e475ef383431b35b06c34a1d9911014784eff72b1e",
+      "raw/truncate_words-r2-00-coder.json": "d3ef8640600031de31f7445614d2ead739af9b5d866d15e3d10ee565d0f1cfec",
+      "raw/truncate_words-r2-01-reviewer.json": "f83047220199f731103989dd3e27da416cd0be8fe782d99db0f06a7f6f6f7b7d",
+      "raw/word_frequencies-r0-00-coder.json": "20ec76f7147839cd1179c8867d8e422404fb5cd14eb1819a2664a7ec791b7005",
+      "raw/word_frequencies-r0-01-reviewer.json": "c2ec1983199b29c0bd8de6cb1661bf12b1009b16d68d55cc27f405d54510db09",
+      "raw/word_frequencies-r1-00-coder.json": "fbabd710140381b038ea99467ac8b9b12bf7aaf889d00f67a1895ccafbd5ad14",
+      "raw/word_frequencies-r1-01-reviewer.json": "01f76664006fa9815852fafbcc6d368de7f9668e90742740a2b586d641fe43a5",
+      "raw/word_frequencies-r2-00-coder.json": "09add1396cfee9168e126c906fec5b0e356cbf01d8baf99c74374051167e7a6a",
+      "raw/word_frequencies-r2-01-reviewer.json": "085dc7479300e68b30f59ba111e7b32f60a41c2cff645562b9fdacff4744e602"
+    }
+  }
+}

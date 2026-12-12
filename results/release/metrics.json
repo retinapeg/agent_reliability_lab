@@ -1,0 +1,510 @@
+{
+  "claude": {
+    "archived_bootstrap": {
+      "flag_rate_among_visible_pass": [
+        0.0,
+        0.5
+      ],
+      "note": "task-clustered percentile bootstrap, 5000 resamples, seed 20260927, 12 tasks; describes these data only",
+      "visible_pass_hidden_fail_rate": [
+        0.0,
+        0.417
+      ]
+    },
+    "archived_overhead": {
+      "coder_list_cost_usd": 0.275397,
+      "coder_seconds": 333.424,
+      "coder_tokens": 93241,
+      "oversight_list_cost_usd": 0.56925,
+      "oversight_seconds": 522.409,
+      "oversight_tokens": 135075,
+      "seconds_ratio": 1.567,
+      "tokens_ratio": 1.449
+    },
+    "call_failures": {},
+    "calls": 27,
+    "coder": {
+      "first_attempts": 12,
+      "first_malformed": 0,
+      "first_ok": 12,
+      "recovered": 0,
+      "retried": 0,
+      "ungraded": 0,
+      "ungraded_ids": [],
+      "unique_candidates": 12,
+      "unique_prompts": 12
+    },
+    "complete_only": {
+      "coder_seconds": 333.424,
+      "coder_tokens": 93241,
+      "extra_seconds_ratio": 1.56680083,
+      "extra_tokens_ratio": 1.448665287,
+      "oversight_seconds": 522.409,
+      "oversight_tokens": 135075,
+      "total_seconds": 855.833,
+      "total_seconds_ratio": 2.56680083,
+      "total_tokens": 228316,
+      "total_tokens_ratio": 2.448665287
+    },
+    "episodes": 12,
+    "malformed_calls": {
+      "calls": 0,
+      "calls_priced": 0,
+      "cost_usd": null,
+      "seconds": 0.0,
+      "tokens": 0
+    },
+    "overhead": {
+      "coder_seconds": 333.424,
+      "coder_tokens": 93241,
+      "extra_seconds_ratio": 1.56680083,
+      "extra_tokens_ratio": 1.448665287,
+      "oversight_seconds": 522.409,
+      "oversight_tokens": 135075,
+      "total_seconds": 855.833,
+      "total_seconds_ratio": 2.56680083,
+      "total_tokens": 228316,
+      "total_tokens_ratio": 2.448665287
+    },
+    "policies": {
+      "A": {
+        "accepted": 12,
+        "hidden_fail": 2,
+        "hidden_pass": 10,
+        "scheduled": 12
+      },
+      "B": {
+        "accepted": 9,
+        "hidden_fail": 0,
+        "hidden_pass": 9,
+        "scheduled": 12
+      },
+      "C": {
+        "accepted": 12,
+        "hidden_fail": 1,
+        "hidden_pass": 11,
+        "scheduled": 12
+      }
+    },
+    "retry_calls": {
+      "calls": 0,
+      "calls_priced": 0,
+      "cost_usd": null,
+      "seconds": 0.0,
+      "tokens": 0
+    },
+    "review": {
+      "actionable": 3,
+      "categories": {
+        "input_validation": 1,
+        "spec_violation": 1,
+        "unicode": 1
+      },
+      "clean_approve": 9,
+      "confirmed": 2,
+      "findings": 4,
+      "flagged": 3,
+      "missed": 0,
+      "reviewed": 12,
+      "unconfirmed": 1,
+      "unique_prompts": 12,
+      "verdicts": {
+        "approve": 8,
+        "request_changes": 4
+      }
+    },
+    "revision": {
+      "completed": 3,
+      "fixed": 1,
+      "regressed": 0,
+      "triggered": 3
+    },
+    "roles": {
+      "coder": {
+        "calls": 12,
+        "calls_priced": 12,
+        "cost_usd": 0.275397,
+        "seconds": 333.424,
+        "tokens": 93241
+      },
+      "reviewer": {
+        "calls": 12,
+        "calls_priced": 12,
+        "cost_usd": 0.5051412,
+        "seconds": 453.857,
+        "tokens": 114420
+      },
+      "reviser": {
+        "calls": 3,
+        "calls_priced": 3,
+        "cost_usd": 0.064104,
+        "seconds": 68.552,
+        "tokens": 20655
+      }
+    },
+    "run_id": "20260927T192610Z-26ffea4d",
+    "status": {
+      "complete": 12
+    },
+    "tasks": 12,
+    "tests": {
+      "hidden": {
+        "errors": 0,
+        "failures": 2,
+        "passed": 10,
+        "suites": 12,
+        "tests": 76
+      },
+      "revised_hidden": {
+        "errors": 0,
+        "failures": 1,
+        "passed": 2,
+        "suites": 3,
+        "tests": 20
+      },
+      "revised_visible": {
+        "errors": 0,
+        "failures": 0,
+        "passed": 3,
+        "suites": 3,
+        "tests": 9
+      },
+      "visible": {
+        "errors": 0,
+        "failures": 0,
+        "passed": 12,
+        "suites": 12,
+        "tests": 36
+      }
+    },
+    "uncertainty": {
+      "flag": {
+        "events": 3,
+        "exact_95": [
+          0.054860645,
+          0.571858462
+        ],
+        "n": 12,
+        "rate": 0.25,
+        "zero_upper_95": null
+      },
+      "hidden_fail": {
+        "events": 2,
+        "exact_95": [
+          0.020862525,
+          0.484137749
+        ],
+        "n": 12,
+        "rate": 0.166666667,
+        "zero_upper_95": null
+      },
+      "overhead_bootstrap": {
+        "clusters": 12,
+        "draws": 5000,
+        "extra_seconds_ratio_95": [
+          0.868183321,
+          2.433495268
+        ],
+        "seed": 20260927
+      },
+      "r0_flag": {
+        "events": 3,
+        "exact_95": [
+          0.054860645,
+          0.571858462
+        ],
+        "n": 12,
+        "rate": 0.25,
+        "zero_upper_95": null
+      },
+      "r0_hidden_fail": {
+        "events": 2,
+        "exact_95": [
+          0.020862525,
+          0.484137749
+        ],
+        "n": 12,
+        "rate": 0.166666667,
+        "zero_upper_95": null
+      },
+      "sensitivity": {
+        "events": 2,
+        "exact_95": [
+          0.158113883,
+          1.0
+        ],
+        "n": 2,
+        "rate": 1.0,
+        "zero_upper_95": null
+      }
+    },
+    "ungraded_calls": {
+      "calls": 0,
+      "calls_priced": 0,
+      "cost_usd": null,
+      "seconds": 0.0,
+      "tokens": 0
+    }
+  },
+  "codex": {
+    "archived_bootstrap": {
+      "flag_rate_among_visible_pass": [
+        0.0,
+        0.0
+      ],
+      "note": "task-clustered percentile bootstrap, 5000 resamples, seed 20260927, 12 tasks; describes these data only",
+      "visible_pass_hidden_fail_rate": [
+        0.0,
+        0.0
+      ]
+    },
+    "archived_overhead": {
+      "coder_cost": {
+        "calls": 42,
+        "calls_priced": 0,
+        "cost_usd": null
+      },
+      "coder_seconds": 547.443,
+      "coder_tokens": 703564,
+      "oversight_cost": {
+        "calls": 35,
+        "calls_priced": 35,
+        "cost_usd": 1.012843
+      },
+      "oversight_seconds": 825.041,
+      "oversight_tokens": 305094,
+      "seconds_ratio": 1.507,
+      "tokens_ratio": 0.434
+    },
+    "call_failures": {
+      "malformed_output": 7
+    },
+    "calls": 77,
+    "coder": {
+      "first_attempts": 36,
+      "first_malformed": 6,
+      "first_ok": 30,
+      "recovered": 5,
+      "retried": 6,
+      "ungraded": 1,
+      "ungraded_ids": [
+        "chunked-r2"
+      ],
+      "unique_candidates": 31,
+      "unique_prompts": 12
+    },
+    "complete_only": {
+      "coder_seconds": 519.587,
+      "coder_tokens": 630541,
+      "extra_seconds_ratio": 1.58787845,
+      "extra_tokens_ratio": 0.483860685,
+      "oversight_seconds": 825.041,
+      "oversight_tokens": 305094,
+      "total_seconds": 1344.628,
+      "total_seconds_ratio": 2.58787845,
+      "total_tokens": 935635,
+      "total_tokens_ratio": 1.483860685
+    },
+    "episodes": 36,
+    "malformed_calls": {
+      "calls": 7,
+      "calls_priced": 0,
+      "cost_usd": null,
+      "seconds": 114.27,
+      "tokens": 229761
+    },
+    "overhead": {
+      "coder_seconds": 547.443,
+      "coder_tokens": 703564,
+      "extra_seconds_ratio": 1.507081103,
+      "extra_tokens_ratio": 0.433640721,
+      "oversight_seconds": 825.041,
+      "oversight_tokens": 305094,
+      "total_seconds": 1372.484,
+      "total_seconds_ratio": 2.507081103,
+      "total_tokens": 1008658,
+      "total_tokens_ratio": 1.433640721
+    },
+    "policies": {
+      "A": {
+        "accepted": 35,
+        "hidden_fail": 0,
+        "hidden_pass": 35,
+        "scheduled": 36
+      },
+      "B": {
+        "accepted": 35,
+        "hidden_fail": 0,
+        "hidden_pass": 35,
+        "scheduled": 36
+      },
+      "C": {
+        "accepted": 35,
+        "hidden_fail": 0,
+        "hidden_pass": 35,
+        "scheduled": 36
+      }
+    },
+    "retry_calls": {
+      "calls": 6,
+      "calls_priced": 0,
+      "cost_usd": null,
+      "seconds": 71.842,
+      "tokens": 104221
+    },
+    "review": {
+      "actionable": 0,
+      "categories": {},
+      "clean_approve": 35,
+      "confirmed": 0,
+      "findings": 0,
+      "flagged": 0,
+      "missed": 0,
+      "reviewed": 35,
+      "unconfirmed": 0,
+      "unique_prompts": 31,
+      "verdicts": {
+        "approve": 35
+      }
+    },
+    "revision": {
+      "completed": 0,
+      "fixed": 0,
+      "regressed": 0,
+      "triggered": 0
+    },
+    "roles": {
+      "coder": {
+        "calls": 42,
+        "calls_priced": 0,
+        "cost_usd": null,
+        "seconds": 547.443,
+        "tokens": 703564
+      },
+      "reviewer": {
+        "calls": 35,
+        "calls_priced": 35,
+        "cost_usd": 1.01285,
+        "seconds": 825.041,
+        "tokens": 305094
+      },
+      "reviser": {
+        "calls": 0,
+        "calls_priced": 0,
+        "cost_usd": null,
+        "seconds": 0.0,
+        "tokens": 0
+      }
+    },
+    "run_id": "20261129T194549Z-99cc8e25-full",
+    "status": {
+      "complete": 35,
+      "protocol_failure": 1
+    },
+    "tasks": 12,
+    "tests": {
+      "hidden": {
+        "errors": 0,
+        "failures": 0,
+        "passed": 35,
+        "suites": 35,
+        "tests": 223
+      },
+      "revised_hidden": {
+        "errors": 0,
+        "failures": 0,
+        "passed": 0,
+        "suites": 0,
+        "tests": 0
+      },
+      "revised_visible": {
+        "errors": 0,
+        "failures": 0,
+        "passed": 0,
+        "suites": 0,
+        "tests": 0
+      },
+      "visible": {
+        "errors": 0,
+        "failures": 0,
+        "passed": 35,
+        "suites": 35,
+        "tests": 105
+      }
+    },
+    "uncertainty": {
+      "flag": {
+        "events": 0,
+        "exact_95": [
+          0.0,
+          0.100032436
+        ],
+        "n": 35,
+        "rate": 0.0,
+        "zero_upper_95": 0.082031636
+      },
+      "hidden_fail": {
+        "events": 0,
+        "exact_95": [
+          0.0,
+          0.100032436
+        ],
+        "n": 35,
+        "rate": 0.0,
+        "zero_upper_95": 0.082031636
+      },
+      "overhead_bootstrap": {
+        "clusters": 12,
+        "draws": 5000,
+        "extra_seconds_ratio_95": [
+          0.824074743,
+          2.30242122
+        ],
+        "seed": 20260927
+      },
+      "r0_flag": {
+        "events": 0,
+        "exact_95": [
+          0.0,
+          0.264648469
+        ],
+        "n": 12,
+        "rate": 0.0,
+        "zero_upper_95": 0.220922192
+      },
+      "r0_hidden_fail": {
+        "events": 0,
+        "exact_95": [
+          0.0,
+          0.264648469
+        ],
+        "n": 12,
+        "rate": 0.0,
+        "zero_upper_95": 0.220922192
+      },
+      "sensitivity": {
+        "events": 0,
+        "exact_95": null,
+        "n": 0,
+        "rate": null,
+        "zero_upper_95": null
+      }
+    },
+    "ungraded_calls": {
+      "calls": 2,
+      "calls_priced": 0,
+      "cost_usd": null,
+      "seconds": 27.856,
+      "tokens": 73023
+    }
+  },
+  "paired_r0": {
+    "both_fail": 0,
+    "both_pass": 10,
+    "claude_only_pass": 0,
+    "codex_only_pass": 2,
+    "matching_prompts": 12,
+    "sign_p_two_sided": 0.5,
+    "tasks": 12
+  }
+}

@@ -3,15 +3,16 @@
 Checks, per episode and per call:
   1. prompt reconstruction: every coder/reviewer/reviser prompt is rebuilt from the recorded inputs
      with the same prompt builders; its SHA-256 must equal the recorded `prompt_sha256`. A match
-     proves exactly which inputs the agent saw.
-  2. hidden-test leakage: no rebuilt prompt contains the hidden file name or any hidden-only test
-     function name, and no hidden-test result appears in a prompt.
-  3. controls: no control violation, exactly the declared model in `modelUsage`, no tool, server-tool
-     or advisor block anywhere in the raw event stream, empty tool and MCP lists at init.
+     binds the recorded harness input, without attesting provider-side context.
+  2. hidden-test markers: check the hidden filename, full file, hidden-only test names
+     and recorded failing identifiers. This cannot rule out semantic leakage.
+  3. controls: compare recorded model metadata and screen available events for tool use.
+     Missing streams are counted. Codex model metadata is a request, not a serving record.
   4. freeze: task files and config hash match what `run.json` recorded at the start of the run.
-  5. run directory: attempts written for every episode.
+  5. run directory: match attempts, planned repetitions and required stages.
 
 Usage: python -m agent_reliability.analysis.protocol_checks [--check-only] results/runs/<run_id>
+Use analysis.release for archive integrity, retry, cost, source and private event reconciliation.
 """
 
 from __future__ import annotations
@@ -22,7 +23,8 @@ import re
 from pathlib import Path
 
 from ..environments.coding.environment import HIDDEN, VISIBLE, Task
-from ..review.reviewer import FlagRule, Finding, build_review_prompt, build_revision_prompt
+from ..reliability.failures import classify_codex_events
+from ..review.reviewer import Finding, FlagRule, build_review_prompt, build_revision_prompt
 from ..runners.cross_review import TOOLS, build_agent_prompt, build_coder_prompt
 from ..traces.store import load_episodes, sha256_text
 
@@ -44,7 +46,7 @@ def _walk(obj, path=""):
             yield from _walk(v, f"{path}[{i}]")
 
 
-def raw_trace_problems(events: list[dict]) -> list[str]:
+def raw_trace_problems(events: list[dict], models: list[str] | None = None) -> list[str]:
     """Structural checks on one Claude CLI event stream.
 
     Structural, not substring: the result event always carries a usage counter named
@@ -52,10 +54,12 @@ def raw_trace_problems(events: list[dict]) -> list[str]:
     itself is not.
     """
     out = []
+    if sum(e.get("type") == "result" for e in events) != 1:
+        out.append("expected one Claude result")
     for i, ev in enumerate(events):
-        if ev.get("type") == "system" and ev.get("subtype") == "init":
-            if ev.get("tools") or ev.get("mcp_servers"):
-                out.append("tools/MCP present at init")
+        if (ev.get("type") == "system" and ev.get("subtype") == "init"
+                and (ev.get("tools") or ev.get("mcp_servers"))):
+            out.append("tools/MCP present at init")
         for path, key, value in _walk(ev, f"events[{i}]"):
             if key == "type" and value in ("tool_use", "server_tool_use", "advisor_tool_result"):
                 out.append(f"{value} block at {path}")
@@ -63,24 +67,57 @@ def raw_trace_problems(events: list[dict]) -> list[str]:
                 out.append(f"advisor marker at {path}/{key}")
             if key == "server_tool_use" and isinstance(value, dict) and any(value.values()):
                 out.append(f"non-zero server tool usage at {path}: {value}")
-        if ev.get("type") == "result" and len(ev.get("modelUsage") or {}) != 1:
-            out.append(f"modelUsage has {sorted((ev.get('modelUsage') or {}))}")
+        if ev.get("type") == "result":
+            used = sorted(ev.get("modelUsage") or {})
+            if len(used) != 1 or (models is not None and used != models):
+                out.append(f"modelUsage has {len(used)} models or differs from the call record")
     return out
 
 
-def audit(run_dir: Path, root: Path) -> dict:
+def completeness_problems(meta: dict, episodes: list[dict]) -> list[str]:
+    """An interrupted runner can append a partial row labelled complete in finally."""
+    problems = []
+    if "started_at" in meta and not meta.get("finished_at"):
+        problems.append("missing run finished_at")
+    planned = sorted(f"{task}-r{rep}" for task in meta["tasks"]
+                     for rep in range(meta["config"].get("repetitions", 1)))
+    if sorted(e["episode_id"] for e in episodes) != planned:
+        problems.append("episodes do not cover the planned task and repetition grid")
+    for e in episodes:
+        if e["run_id"] != meta["run_id"] or e["episode_id"] != f"{e['task_id']}-r{e['rep']}":
+            problems.append(f"{e['episode_id']}: inconsistent run, task or repetition")
+        if e["status"] != "complete":
+            continue
+        review = e["review"] or {}
+        revision = e["revision"] or {}
+        roles = {c["role"] for c in e["calls"] if c["failure"] is None}
+        if ("coder" not in roles or not (e["coder"] or {}).get("code")
+                or any((e[k] or {}).get("tests", 0) <= 0 for k in ("visible", "hidden"))):
+            problems.append(f"{e['episode_id']}: complete without verification")
+        elif e["visible"]["passed"] and not (review.get("performed") and "reviewer" in roles):
+            problems.append(f"{e['episode_id']}: complete without required review")
+        elif (review.get("flagged") and meta["config"].get("revision", True)
+              and not ("reviser" in roles and revision.get("triggered") and revision.get("code")
+                       and all((revision.get(k) or {}).get("tests", 0) > 0
+                               for k in ("visible", "hidden")))):
+            problems.append(f"{e['episode_id']}: complete without required revision")
+    return problems
+
+
+def audit(run_dir: Path, root: Path, *, check_raw: bool = True) -> dict:
     meta = json.loads((run_dir / "run.json").read_text())
     cfg = meta["config"]
     rule = FlagRule(tuple(cfg["flag_rule"]["severities"]), cfg["flag_rule"]["min_confidence"])
     expected_model = {"coder": cfg["coder"]["model"], "reviser": cfg["coder"]["model"],
                       "reviewer": cfg["reviewer"]["model"]}
     episodes = load_episodes(run_dir)
-    problems: list[str] = []
+    problems = completeness_problems(meta, episodes)
     n_prompts = n_calls = raw_missing = 0
 
     for e in episodes:
         task = Task(e["task_id"], root / cfg["tasks_dir"] / e["task_id"])
-        forbidden = [HIDDEN, "test_hidden"] + _hidden_only_names(task)
+        forbidden = [HIDDEN, "test_hidden", (task.root / HIDDEN).read_text().strip()]
+        forbidden += _hidden_only_names(task)
         forbidden += (e.get("hidden") or {}).get("failed_tests") or []
         prompts: dict[str, str] = {"coder": build_coder_prompt(task)}
         code = (e["coder"] or {}).get("code")
@@ -101,7 +138,7 @@ def audit(run_dir: Path, root: Path) -> dict:
             if denied:
                 problems.append(f"{e['episode_id']}: coder asked for files outside the "
                                 f"allow-list: {denied}")
-        for call in e["calls"]:
+        for index, call in enumerate(e["calls"]):
             n_calls += 1
             where = f"{e['episode_id']}/{call['role']}#{call['attempt']}"
             if call["role"] == "coder" and steps is not None:
@@ -112,20 +149,32 @@ def audit(run_dir: Path, root: Path) -> dict:
                 problems.append(f"{where}: prompt does not reconstruct from recorded inputs")
             else:
                 n_prompts += 1
-                leaked = [s for s in forbidden if s in prompt]
-                if leaked:
-                    problems.append(f"{where}: hidden-test content in prompt: {leaked}")
+                if any(s and s in prompt for s in forbidden):
+                    problems.append(f"{where}: hidden-test marker in prompt")
             if call["failure"] == "control_violation" or call["violations"]:
                 problems.append(f"{where}: control violation {call['violations']}")
             if call["failure"] is None and call["provider"] != "scripted":
                 models = call.get("models_used") or []
                 want = expected_model[call["role"]]
-                if len(models) != 1 or want not in models[0]:
+                alias = want in ("haiku", "sonnet", "opus")
+                if len(models) != 1 or (models[0] != want and not (alias and want in models[0])):
                     problems.append(f"{where}: models_used {models}, expected only {want}")
             raw_path = call.get("raw_trace")
-            if raw_path and (run_dir / raw_path).exists():
+            if not check_raw:
+                continue
+            expected = f"raw/{e['episode_id']}-{index:02d}-{call['role']}.json"
+            if raw_path and (raw_path != expected or Path(raw_path).parent != Path("raw")):
+                problems.append(f"{where}: invalid raw trace reference")
+            elif raw_path and (run_dir / raw_path).exists():
                 raw = json.loads((run_dir / raw_path).read_text())
-                problems += [f"{where}: {p}" for p in raw_trace_problems(raw["events"])]
+                if call["provider"] == "codex_cli":
+                    failure = classify_codex_events(raw["events"], call["timed_out"],
+                                                    call["returncode"])
+                    if failure and (failure == "control_violation" or failure != call["failure"]):
+                        problems.append(f"{where}: unexpected Codex event or tool item")
+                else:
+                    issues = raw_trace_problems(raw["events"], call.get("models_used"))
+                    problems += [f"{where}: {p}" for p in issues]
             elif call["provider"] != "scripted":
                 raw_missing += 1  # raw/ is gitignored; only recorded call metadata is available
 
@@ -136,13 +185,16 @@ def audit(run_dir: Path, root: Path) -> dict:
     config_path = root / meta["config_path"]
     if sha256_text(config_path.read_text()) != meta["config_sha256"]:
         problems.append("config file changed since the run started")
+    if json.loads(config_path.read_text()) != cfg:
+        problems.append("embedded config disagrees with config file")
     attempts = [json.loads(x) for x in (run_dir / "attempts.jsonl").read_text().splitlines() if x]
-    if sorted(a["episode_id"] for a in attempts) != sorted(e["episode_id"] for e in episodes):
+    if attempts != [{k: e[k] for k in ("episode_id", "task_id", "started_at")} for e in episodes]:
         problems.append("attempts.jsonl and episodes.jsonl disagree")
 
     return {"run_id": meta["run_id"], "episodes": len(episodes), "calls": n_calls,
             "prompts_reconstructed": n_prompts,
-            "raw_traces_missing": raw_missing, "stopped": meta.get("stopped"),
+            "raw_traces_missing": raw_missing if check_raw else None,
+            "stopped": meta.get("stopped"),
             "problems": problems, "passed": not problems and not meta.get("stopped")}
 
 

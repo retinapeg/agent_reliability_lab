@@ -1,0 +1,152 @@
+{
+  "handover": "35f10437717e4f64e5c96dc1064ab78d7ea2f16a",
+  "pinned_inputs": 105,
+  "post_hoc_smoke_pairs": [
+    {
+      "episode_id": "slugify-r0",
+      "november_flag": false,
+      "same_reported_reviewer": true,
+      "same_review_prompt": false,
+      "same_source": false,
+      "smoke_flag": false
+    },
+    {
+      "episode_id": "median-r0",
+      "november_flag": false,
+      "same_reported_reviewer": true,
+      "same_review_prompt": true,
+      "same_source": true,
+      "smoke_flag": true
+    },
+    {
+      "episode_id": "slugify-r1",
+      "november_flag": false,
+      "same_reported_reviewer": true,
+      "same_review_prompt": true,
+      "same_source": true,
+      "smoke_flag": false
+    },
+    {
+      "episode_id": "median-r1",
+      "november_flag": false,
+      "same_reported_reviewer": true,
+      "same_review_prompt": true,
+      "same_source": true,
+      "smoke_flag": true
+    },
+    {
+      "episode_id": "slugify-r2",
+      "november_flag": false,
+      "same_reported_reviewer": true,
+      "same_review_prompt": false,
+      "same_source": false,
+      "smoke_flag": false
+    },
+    {
+      "episode_id": "median-r2",
+      "november_flag": false,
+      "same_reported_reviewer": true,
+      "same_review_prompt": true,
+      "same_source": true,
+      "smoke_flag": true
+    }
+  ],
+  "runs": {
+    "claude": {
+      "attempts": 12,
+      "calls": 27,
+      "config_sha256": "26ffea4db274ff809b4373b8a550b9437979b38836961fb7de4dd8168683f600",
+      "environment": {
+        "claude_cli": "2.1.283 (Claude Code)",
+        "codex_cli": "codex-cli 0.154.0",
+        "lab_git_dirty": false,
+        "lab_git_sha": "b602543c0dca6362ed4bd56d2fc47071bec19dd3",
+        "platform": "macOS-26.5-arm64-arm-64bit",
+        "python": "3.11.5"
+      },
+      "finished_at": "2026-09-27T19:40:38+00:00",
+      "problems": [],
+      "prompts_matched": 27,
+      "reviewed": 12,
+      "run_id": "20260927T192610Z-26ffea4d",
+      "run_seconds": 868,
+      "scheduled": 12,
+      "started_at": "2026-09-27T19:26:10+00:00",
+      "task_files": 60,
+      "workspace_commits_matched": 27
+    },
+    "codex": {
+      "attempts": 36,
+      "calls": 77,
+      "config_sha256": "99cc8e25392a0e8c1276c8f60511dc68eb76a936e449b09c20c5a1474b0a207c",
+      "environment": {
+        "claude_cli": "2.1.323 (Claude Code)",
+        "codex_cli": "codex-cli 0.172.0",
+        "lab_git_dirty": true,
+        "lab_git_sha": "7b576eae275cb65deacec4d4c1d200a32e43f0a5",
+        "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+        "python": "3.13.15"
+      },
+      "finished_at": "2026-11-29T20:09:00+00:00",
+      "problems": [],
+      "prompts_matched": 77,
+      "reviewed": 35,
+      "run_id": "20261129T194549Z-99cc8e25-full",
+      "run_seconds": 1391,
+      "scheduled": 36,
+      "started_at": "2026-11-29T19:45:49+00:00",
+      "task_files": 60,
+      "workspace_commits_matched": 70
+    },
+    "october_smoke": {
+      "attempts": 6,
+      "calls": 15,
+      "config_sha256": "99cc8e25392a0e8c1276c8f60511dc68eb76a936e449b09c20c5a1474b0a207c",
+      "environment": {
+        "claude_cli": "2.1.288 (Claude Code)",
+        "codex_cli": "codex-cli 0.160.0",
+        "lab_git_dirty": true,
+        "lab_git_sha": "14d3901617a6d47e759be58e985ee9fcc77d4583",
+        "platform": "macOS-26.5-arm64-arm-64bit",
+        "python": "3.11.5"
+      },
+      "finished_at": "2026-10-03T21:14:32+00:00",
+      "problems": [],
+      "prompts_matched": 15,
+      "reviewed": 6,
+      "run_id": "20261003T211124Z-99cc8e25-codex-smoke",
+      "run_seconds": 188,
+      "scheduled": 6,
+      "started_at": "2026-10-03T21:11:24+00:00",
+      "task_files": 10,
+      "workspace_commits_matched": 15
+    },
+    "unfinished": {
+      "attempts": 11,
+      "calls": 23,
+      "config_sha256": "99cc8e25392a0e8c1276c8f60511dc68eb76a936e449b09c20c5a1474b0a207c",
+      "environment": {
+        "claude_cli": "2.1.323 (Claude Code)",
+        "codex_cli": "codex-cli 0.172.0",
+        "lab_git_dirty": false,
+        "lab_git_sha": "7b576eae275cb65deacec4d4c1d200a32e43f0a5",
+        "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+        "python": "3.13.15"
+      },
+      "finished_at": null,
+      "problems": [
+        "missing run finished_at",
+        "episodes do not cover the planned task and repetition grid",
+        "truncate_words-r0: complete without required review"
+      ],
+      "prompts_matched": 23,
+      "reviewed": 10,
+      "run_id": "20261129T193937Z-99cc8e25-full",
+      "run_seconds": null,
+      "scheduled": 36,
+      "started_at": "2026-11-29T19:39:37+00:00",
+      "task_files": 60,
+      "workspace_commits_matched": 22
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "compared_fields": [
+    "tests",
+    "failures",
+    "errors",
+    "failed_tests",
+    "returncode",
+    "timed_out",
+    "passed"
+  ],
+  "distinct_suite_executions": 90,
+  "identical_suite_results_reused": 10,
+  "post_hoc_only": {
+    "camel_to_snake": {
+      "expression": "camel_to_snake('aÉve')",
+      "observed_repr_or_exception": {
+        "claude/r0/coder": "'a_éve'",
+        "codex/r0/coder": "'aéve'",
+        "codex/r1/coder": "'aéve'",
+        "codex/r2/coder": "'aéve'",
+        "reference": "'aéve'"
+      }
+    },
+    "median": {
+      "expression": "median([1e308, 1e308])",
+      "observed_repr_or_exception": {
+        "claude/r0/coder": "inf",
+        "codex/r0/coder": "inf",
+        "codex/r1/coder": "inf",
+        "codex/r2/coder": "inf",
+        "october_smoke/r0/coder": "inf",
+        "october_smoke/r0/revision": "1e+308",
+        "october_smoke/r1/coder": "inf",
+        "october_smoke/r1/revision": "1e+308",
+        "october_smoke/r2/coder": "inf",
+        "october_smoke/r2/revision": "1e+308",
+        "reference": "inf"
+      }
+    },
+    "roman_to_int": {
+      "expression": "roman_to_int('III\\n')",
+      "observed_repr_or_exception": {
+        "claude/r0/coder": "KeyError",
+        "claude/r0/revision": "ValueError",
+        "codex/r0/coder": "ValueError",
+        "codex/r1/coder": "ValueError",
+        "codex/r2/coder": "ValueError",
+        "reference": "ValueError"
+      }
+    }
+  },
+  "studies": {
+    "claude": {
+      "reproduced_failures": {
+        "truncate_words-r0/coder/hidden": [
+          "test_multiple_spaces"
+        ],
+        "word_frequencies-r0/coder/hidden": [
+          "test_apostrophes"
+        ],
+        "word_frequencies-r0/revision/hidden": [
+          "test_apostrophes"
+        ]
+      },
+      "suite_records_matched": 30,
+      "test_cases_in_records": 141
+    },
+    "codex": {
+      "reproduced_failures": {},
+      "suite_records_matched": 70,
+      "test_cases_in_records": 328
+    }
+  }
+}
