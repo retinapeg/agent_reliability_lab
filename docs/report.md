@@ -125,8 +125,10 @@ The October Codex smoke run contained the same three median submissions by repet
 the same reviewer prompt hashes and reported model name. Two of the three submissions were
 identical within each run. October reviewers flagged overflow in all three cases, and all three
 revisions returned the finite value. Of the other three October pairs, only `slugify-r1`
-matched on source and review prompt. Neither review flagged it. Changes in the review outcomes
-cannot identify the cause or establish model drift.
+matched on source and review prompt. Neither review flagged it.
+
+The Claude CLI changed from 2.1.288 in October to 2.1.323 in November. Matching prompt hashes
+cannot establish identical provider context. The verdicts alone cannot establish model drift.
 
 ### Two September findings illustrate the threshold
 
@@ -157,6 +159,7 @@ offline checks and executes the archived code as the current user.
 
 `PYTHONPATH=src python -X utf8 -m agent_reliability.analysis.release --replay`
 
-Use the [reproduction guide](reproduction.md) before executing stored code. See the
-[methods](methodology.md), [evidence audit](evidence.md), [metrics](../results/release/metrics.json)
-and [episode ledger](../results/release/episodes.csv) for definitions and exact inputs.
+Read [`docs/reproduction.md`](reproduction.md) before executing stored code. See
+[`docs/methodology.md`](methodology.md) and [`docs/evidence.md`](evidence.md) for the
+methods and audit. The `results/release/` directory contains
+[`metrics.json`](../results/release/metrics.json) and [`episodes.csv`](../results/release/episodes.csv).

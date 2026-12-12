@@ -34,7 +34,8 @@ RULE = colors.HexColor("#CED9E1")
 def paragraph(canvas, block, y):
     # The source uses only links, emphasis and inline code in prose.
     text = escape(" ".join(block.splitlines()), quote=False)
-    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r'<font color="#006E6B">\1</font>', text)
+    # The printed edition names each file so readers can find it in an offline archive.
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
     text = re.sub(r"`([^`]+)`", r'<font name="StudyMono" size="9.2">\1</font>', text)
     para = Paragraph(text, ParagraphStyle(
