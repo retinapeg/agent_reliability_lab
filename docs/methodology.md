@@ -1,141 +1,156 @@
-# Methodology
+# Methods and statistical interpretation
 
-## Research question
+Does a separate review catch defects in code that passes its visible tests? How much
+additional time and token usage does oversight require? A [documented Unicode
+defect](provenance.md) in an earlier project motivated these questions. That case
+contributes no observations here.
 
-Does an independent second-agent review detect defects in coding-agent solutions that deterministic
-acceptance tests miss, and what does that additional oversight cost in time, tokens and failure modes?
+## Study populations
 
-Motivation: in one live run of `agent-workflow-orchestrator` (run `20260909T181636Z-62f5afc7`), a
-cross-review found a Unicode lowercasing defect in a candidate that had passed its checks, and the
-author fixed it in revision. That is one observation (see `docs/provenance.md`); it motivates the
-question and is not evidence of a rate.
+Both one-shot studies use the same [12 Python tasks](../experiments/coding_cross_review/tasks/).
+The experimenter specified edge cases such as Unicode handling, validation and non-mutation
+while giving each task just three visible tests. This deliberately leaves gaps for a
+reviewer to find. The same author wrote the hidden suites. They measure selected
+specification violations and can miss others. [Repository tests](../tests/test_tasks_and_verifier.py)
+check each reference against both suites, each starter against the visible suite and
+a known Unicode defect that passes only the visible suite. There are no independent
+human correctness labels.
 
-## Tasks
+| Study | Frozen configuration | Included run | Scheduled episodes |
+|---|---|---|---:|
+| September, Claude coder | [v1](../configs/cross_review_v1.json) | [20260927T192610Z-26ffea4d](../results/runs/20260927T192610Z-26ffea4d/) | 12 × 1 |
+| November, Codex coder | [v2](../configs/cross_review_v2_codex.json) | [20261129T194549Z-99cc8e25-full](../results/runs/20261129T194549Z-99cc8e25-full/) | 12 × 3 |
 
-12 small, single-function Python tasks written for this experiment
-(`experiments/coding_cross_review/tasks/`). Each has:
+An **episode** is one scheduled task and repetition within a run. An **attempt** in
+`attempts.jsonl` records an episode start. Inside an episode, each CLI invocation has a
+role and a zero-based attempt index. Thus `r0` selects the first repetition of each task,
+including any retries in those episodes. Selecting coder attempt zero across all
+repetitions answers a different question about first-try success.
 
-- `spec.md` — the contract. It **explicitly names** the edge cases that matter (Unicode case
-  folding and normalization, input validation, non-mutation, boundary conditions), so a defect is a
-  violation of written requirements, not of an unstated preference.
-- `test_visible.py` — 3 happy-path deterministic acceptance tests. Shown to coder and reviewer.
-- `test_hidden.py` — held-out tests of the spec's edge cases. **Never shown to any agent.**
-- `reference.py` — used only by this repo's tests to check that the task is solvable and that both
-  suites are consistent with the spec.
+The September pipeline smoke test and both October smoke runs are excluded from study
+totals. The [earlier November batch](../results/runs/20261129T193937Z-99cc8e25-full/)
+has only 11 of 36 starts, no run finish time and one visible pass without its required
+review. The [runner](../src/agent_reliability/runners/cross_review.py) sets the default
+status to `complete` and appends in `finally`. The release checks the schedule and required
+stages independently of that label. No rows from the earlier batch fill missing outcomes.
 
-This mirrors a common real situation: a written spec plus an acceptance suite that covers the
-main path but not every clause. The design deliberately creates room for tests to miss defects;
-it measures whether review fills that gap *when such a gap exists*, not how often the gap occurs
-in real projects.
+## Frozen episode and decisions
 
-Repository tests check that every reference passes both suites, that every starter fails the
-visible suite, and that a known Unicode bug (`lower()` instead of `casefold()`) passes visible and
-fails hidden tests.
+1. A private Git workspace starts with the starter as `solution.py` and the visible
+   tests. The coder receives the specification, starter and visible tests. The harness
+   extracts one fenced Python block and commits the candidate. Codex also requires
+   exactly one completed agent message. Neither study uses the later tool-loop mode.
+2. The [verifier](../src/agent_reliability/verifiers/pytest_verifier.py) copies the source
+   and one suite at a time to fresh directories. A pass requires exit code zero, at
+   least one test, no timeout (60 seconds per suite), and no failures or errors in
+   pytest's JUnit results. A visible failure ends the episode.
+3. The reviewer gets the specification, candidate, visible tests and visible result
+   counts in a separate call. The [parser](../src/agent_reliability/review/reviewer.py)
+   accepts a JSON review with an optional outer Markdown fence. A **flag** requires a
+   finding of medium or high severity with confidence ≥ 0.6. The verdict string alone
+   cannot trigger revision. An actionable flag has nonempty failing inputs for every
+   blocking finding.
+4. A flag triggers one revision using the specification, original candidate and
+   blocking findings. Both suites run again. There is no second review. A hidden
+   failure becoming a pass counts as a fix. The reverse counts as a regression.
 
-## Episode
+The [CLI wrappers](../src/agent_reliability/agents/cli_agent.py) request tool-free
+calls with a 300-second timeout. For Claude the harness sets the advisor-disable
+variable and screens usage for undeclared models, tool blocks and unexpected iterations.
+Both studies record the reviewer as `claude-sonnet-5`. Codex records `gpt-6-sol`
+from the request. Its event stream supplies no independent served-model identity.
 
-1. A fresh private Git repo is created with the starter and visible tests (baseline commit).
-2. **Coder** (one tool-less CLI call) receives spec, starter and visible tests, and must return
-   `solution.py` as exactly one fenced code block. The candidate is frozen as a commit; its diff is
-   recorded.
-3. **Deterministic verification**: visible and hidden suites each run in a fresh temp directory
-   against the frozen file (pytest, JUnit XML, 60 s timeout).
-4. If visible tests fail, the episode ends (every configuration rejects it).
-5. **Independent review** (separate call, no shared context): spec, candidate, visible tests and
-   their result. It returns strict JSON findings (severity, category, description, concrete failing
-   input, expected result, confidence).
-6. **Flag rule**, frozen in the config before the run: the candidate is *flagged* if any finding has
-   severity `high` or `medium` and confidence ≥ 0.6. The rule is applied by code.
-7. **Bounded revision** (config C): if flagged, the coder receives its code plus the blocking
-   findings and returns one revised file, which is re-verified on both suites. No second review,
-   no further rounds.
+All three policies reuse the original candidate within each episode. Hidden results
+supply evaluation outcomes only.
 
-## Configurations (paired on the same coder output)
-
-| | accepts a candidate when |
-|---|---|
-| A | visible tests pass |
-| B | visible tests pass **and** the review does not flag it |
-| C | as B; a flagged candidate gets one revision and is accepted if the revision passes visible tests |
-
-Pairing means the A-vs-B difference is attributable to the review alone, not to coder variance.
-
-## What counts as what
-
-Evaluated per test-passing candidate against the hidden suite:
-
-- **confirmed** — flagged, and hidden tests fail. Counted as a review success.
-- **unconfirmed** — flagged, hidden tests pass. *Possible* false positive. It is not called a false
-  positive because the hidden suite is not exhaustive; the flag may describe a real defect it misses.
-- **missed** — not flagged, hidden tests fail.
-- **clean approve** — not flagged, hidden tests pass.
-
-Agreement is at the candidate level. A confirmed flag may cite a different defect from the one the
-hidden tests catch; the findings are stored verbatim so this can be checked by hand, but no
-finding-level labels were produced. **No human labels exist**, and no LLM-generated labels are used
-as ground truth.
-
-**Actionable**: every blocking finding includes a concrete failing input.
-
-**Revision fixed**: hidden tests failed before revision and pass after. **Regressed**: passed before,
-fail after.
-
-## Failure classification and validity
-
-Each call is classified (`reliability/failures.py`):
-
-| class | kind | meaning |
+| Policy | Acceptance rule | Code evaluated for accepted hidden failures |
 |---|---|---|
-| `timeout` | system | killed at the deadline |
-| `cli_error` | system | non-zero exit and no usable result |
-| `provider_error` / `rate_limited` | system | provider reported an error or limit |
-| `malformed_output` | protocol | call succeeded, reply broke the response contract |
-| `control_violation` | system | the system that ran is not the declared one |
+| A | Visible tests pass | Original |
+| B | A passes and a completed review raises no flag | Original |
+| C | B passes, or a flagged candidate's revision passes visible tests | Original for B passes, revised otherwise |
 
-Retryable failures get **one** retry; every attempt is kept in the episode's `calls` list and
-counted. An episode whose coder or reviewer never produced valid output is `system_failure` or
-`protocol_failure`, stays in the denominator and is reported separately from model outcomes.
+## Denominators and missing outcomes
 
-Control checks (from `agentic-physics-bench` V2): the server-side advisor is disabled by
-environment variable; each Claude call's `modelUsage` must contain only the declared model; any
-`server_tool_use`, `advisor_tool_result`, native `tool_use` block or non-`message` usage iteration is
-a violation. A violation stops the batch.
+| Quantity | Numerator | Denominator |
+|---|---|---|
+| Completion | Episodes completing required stages | Scheduled episodes |
+| Initial hidden failure rate | Initial hidden failures among visible passes | Initial visible passes |
+| Flag rate | Flagged candidates | Reviewed visible passes |
+| Reviewer sensitivity to hidden failures | Flagged hidden failures | Reviewed hidden failures |
+| Policy coverage | Accepted episodes | Scheduled episodes |
+| Failure among accepted submissions | Accepted code failing hidden tests | Submissions accepted by that policy |
 
-## Result validation
+A flag on a hidden failure is **confirmed** at candidate level. A flag on a hidden
+pass is **unconfirmed**, since the suite may miss a valid finding. An unflagged hidden
+failure is **missed**. The archived `clean_approve` category means an unflagged hidden
+pass, even if a low-confidence finding was present. Agreement does not establish that
+a reviewer identified the cause of the test failure. The [September reading of individual
+findings](../results/runs/20260927T192610Z-26ffea4d/posthoc_notes.md) and the
+[additional probes](../results/release/replay.json) are post hoc and leave all grades intact.
 
-- Run directories are timestamped, include the config SHA-256 and task-file hashes, and are never
-  overwritten.
-- `attempts.jsonl` is written before each episode's first call.
-- `python -m agent_reliability.analysis.protocol_checks <run_dir>` rebuilds every prompt from the
-  recorded inputs with the same prompt builders and requires its SHA-256 to match the recorded hash.
-  This shows exactly what each agent saw. It then checks that no hidden-test content appears in any
-  prompt, checks every raw trace structurally for tool, server-tool and advisor blocks and for a
-  single model, and checks that task and config files are unchanged since the run started.
-- `python -m agent_reliability analyze <run_dir>` regenerates `metrics.json` and `summary.md` from
-  `episodes.jsonl` only; no model is called. README numbers are copied from `metrics.json`.
+The [failure rules](../src/agent_reliability/reliability/failures.py) distinguish
+malformed replies (protocol) from timeouts, CLI errors, provider errors, rate limits
+and control violations (system). A control violation stops the batch. Other listed
+failures allow one retry per stage. Every invocation counts toward resource usage.
+The exhausted Codex retry on `chunked-r2` contributes to the 36 scheduled episodes.
+Its grade and review are missing. Consequently `chunked` contributes two of 35
+graded candidates while each other task contributes three. No hidden outcome is imputed.
+With zero observed Codex hidden failures, reviewer sensitivity is undefined.
 
-## Run log
+## Statistical interpretation
 
-- Smoke run `20260927T192123Z-26ffea4d-smoke` (2 tasks: `median`, `normalize_username`): 2/2
-  complete, protocol audit passed. It was used only to validate the pipeline and is excluded from
-  the headline metrics.
-- Full run `20260927T192610Z-26ffea4d` (12 tasks, same frozen config SHA-256 `26ffea4d…`): 12/12
-  complete, audit passed. It was run once and not repeated.
-- One correction was made to the audit tool (not the harness) after the smoke run. The first
-  version flagged any occurrence of the string `server_tool_use`, but the CLI always emits a
-  usage counter with that name (`{"web_search_requests": 0, ...}`). The check was made structural:
-  a non-zero counter or a tool block fails. The in-run control check was already structural and
-  had passed.
-- After the full run, the audit tool was changed to report missing raw traces (`raw/` is gitignored,
-  so a fresh clone lacks it) instead of failing on them. Both runs were re-audited afterwards and
-  passed with 0 raw traces missing.
+The [release calculations](../src/agent_reliability/analysis/release_stats.py) supplement
+the [archived analysis](../src/agent_reliability/analysis/summarize.py) without altering
+its outcomes. The following checks describe uncertainty under different assumptions.
 
-## Statistical limitations
+- **Task resampling.** Draw 12 task IDs with replacement from sorted IDs, carrying together
+  all eligible repetitions for each selected task. Use 5,000 draws with Python's
+  `Random(20260927)` and take sorted values at zero-based indices 125 and 4,874.
+  The historical analysis rounds each resampled rate to three decimals. For the
+  added-time ratio the release sums integer milliseconds across whole task clusters,
+  including failed calls, before dividing. These ranges describe variation under
+  reweighting these tasks. An all-zero sample yields [0, 0] under every resampling,
+  so that interval gives no information about unseen failures.
+- **Binomial reference calculations.** Under independent trials with a common event
+  probability, two-sided 95% Clopper–Pearson intervals invert binomial tails of 0.025
+  each. For zero events in `n` trials, the separate one-sided 95% upper limit solves
+  `(1 − p)^n = 0.05`. This gives 8.2% for 35 hypothetical independent episodes and
+  22.1% for the 12 first repetitions under independent task sampling. Repetitions
+  share prompts and tests, some outputs are byte-identical, and tasks were selected
+  deliberately. Neither limit establishes a population bound.
+- **Matched first repetitions.** Pair by task ID and check the coder prompt hashes.
+  On the 12 pairs, both candidates pass hidden tests in ten pairs and only Codex
+  passes in two. Conditional on two discordant pairs and exchangeable labels, the
+  exploratory two-sided exact sign test gives `2 × (1/2)^2 = 0.50`. Dates, CLI
+  versions and execution environments differ. Allocation was not randomized, so a
+  causal coder effect cannot be isolated.
 
-- 12 tasks, 1 coder model, 1 reviewer model, 1 repetition in the first run. Counts are reported
-  with their denominators. A task-clustered bootstrap interval is printed when there are ≥ 10 tasks;
-  it describes the variability of these data, not a population rate, and with this N it is wide.
-- The tasks are experimenter-written and the spec names the edge cases. Rates here say nothing about
-  how often acceptance tests miss defects in real codebases.
-- Cost figures are CLI-reported tokens and list-price metadata, not invoices. Latency is wall-clock
-  per call, affected by provider load.
+## Resource accounting
+
+For time and tokens separately, divide the sum for review and revision by the sum
+for coding to obtain **additional overhead**. Add one for the **total multiplier**.
+The primary ratio includes retries and the ungraded episode. `complete_only` removes
+that entire episode. Retried calls and malformed calls overlap. Summed CLI elapsed
+time excludes verification and setup between calls.
+
+Claude tokens include input, cache creation, cache reads and output. Codex totals use
+input plus output, counting cached input and reasoning output once. Token definitions
+and tokenizers may differ across providers. The [release metrics](../results/release/metrics.json)
+sum reported list costs before rounding and give coverage by role. The original
+Claude summary rounded running role totals to six decimal places. The Codex study
+rounded each reported call to six places before aggregation. Its 42 coder calls lack
+prices, so a total dollar cost is unavailable. CLI list costs do not measure payments.
+
+## Reproduction boundaries
+
+The [release verifier](../src/agent_reliability/analysis/release.py) checks frozen
+inputs, the [episode ledger](../results/release/episodes.csv), reconstructed prompts,
+workspace commits and archived metrics. The [audit](../results/release/audit.json)
+supports isolation at the harness boundary. Prompt hashes cannot establish all
+provider-side context. The September audit corrected an initial false alarm about
+zero-valued server-tool counters and subsequently recorded raw trace availability.
+Its [historical record](../results/runs/20260927T192610Z-26ffea4d/protocol_audit.json)
+reports no missing files at that time. Those private streams are absent here.
+The [November receipt](../results/release/raw_audit.json) records checks on local
+private traces. Only holders of those files can independently repeat that step.
+See the [README](../README.md) for offline verification and optional code replay.

@@ -1,3 +1,13 @@
+## 2026-12-12 — Comparative research release
+
+- The [report](docs/report.md) and [evidence audit](docs/evidence.md) supersede the smoke-only
+  status below. The September Claude and November Codex studies retain their original scores.
+- The complete November schedule is `20261129T194549Z-99cc8e25-full`. It contains 35 graded
+  episodes and one protocol failure. The earlier 11-row batch is excluded.
+- [Reproduction](docs/reproduction.md) uses stored evidence only. Private streams remain ignored.
+  No new inference is required. The November dirty diff and served Codex identity remain unknown.
+- Next step is review of the local integration branch. The earlier notes are historical.
+
 ## Codex smoke setup
 
 - The tool-loop commits are pushed.

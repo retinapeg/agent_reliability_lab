@@ -1,175 +1,101 @@
 # Agent Reliability Lab
 
-## Result
+**Can a second model catch coding errors that pass the visible tests?** On 12 short Python
+tasks, review flagged both hidden-test failures in the original Claude study. One revision fixed
+the defect. In the later Codex study, 35 solutions passed both suites and received no flags.
+One more episode exhausted its retry before grading.
 
-![Hidden bugs, reviewer verdicts, and revision fixes: two defective tasks first, then roman_to_int's false alarm against the hidden tests, then nine clean tasks](docs/result_grid.png)
+[Read the comparative report](docs/report.md) · [Download the four-page PDF](output/pdf/agent-reliability-lab.pdf) · [Inspect the episode data](results/release/episodes.csv) · [Reproduce the analysis](docs/reproduction.md)
 
-All 12 solutions passed visible tests, but **2/12 failed hidden tests**; independent review flagged both and revision fixed one, with coding plus review and revision taking **2.6×** the coding-only model time at approximately **$0.85** total reported list-price cost.
-This is a small constructed benchmark, not an estimate of a real-world defect rate.
+## Two studies on the same tasks
 
-Does an independent model review catch coding defects that deterministic acceptance tests miss, and what does that oversight cost?
+Each task has three visible acceptance tests and a **hidden suite** of additional checks written
+by the experimenter. The harness withholds those checks and their results from the model prompts.
+Both studies used a separate Claude Sonnet 5 reviewer and the same blocking rule.
 
-**Result:** On 12 small Python tasks, every generated solution passed its visible acceptance tests and 2 of the 12 still failed hidden tests (a held-out suite, written by the experimenter, that no agent sees). A separate reviewer model, with no shared context, flagged both of those solutions and one more that the hidden tests did not fault. Each flagged solution got one bounded revision: it fixed one of the two confirmed defects, and the revision of the other returned byte-identical code. Review took 1.36× the coding time and 1.23× the coding tokens; review plus revision took 1.57× and 1.45×.
+| Measure | [Claude coder · 27 Sep 2026](results/runs/20260927T192610Z-26ffea4d/) | [Codex coder · 29 Nov 2026](results/runs/20261129T194549Z-99cc8e25-full/) |
+|---|---:|---:|
+| Scheduled episodes | 12 tasks × 1 | 12 tasks × 3 |
+| Completed | 12/12 | 35/36 |
+| Visible passes among graded candidates | 12/12 | 35/35 |
+| Hidden failures among visible passes | **2/12** | **0/35** |
+| Blocking flags among reviewed candidates | 3/12 | 0/35 |
+| Hidden failures flagged | 2/2 | Undefined, no failures |
+| Revisions fixing a hidden failure | 1 of 2 | No revisions |
+| CLI invocations, including retries | 27 | 77 |
+| Coding time | 333.424 s | 547.443 s |
+| Additional review and revision time | 522.409 s | 825.041 s |
+| Total CLI time / coding time | **2.567×** | **2.507×** |
 
-**Why it matters:** Passing deterministic tests did not mean the agent's code was correct. Independent review found the failures the tests missed, but the oversight had its own cost and its own failure mode: a revision that changed nothing. It also raised one flag the hidden tests could not confirm, which on inspection describes a real spec violation the tests miss. A verification layer in an agent system is itself a system to evaluate, not a feature to assume helpful. Acceptance here is decided in code by a frozen rule (visible tests pass, and in the review configurations no finding above a fixed severity and confidence threshold); no model decides directly.
+The [September configuration](configs/cross_review_v1.json) used the `haiku` alias. The archived
+CLI usage identifies Claude Haiku 4.5. The [November configuration](configs/cross_review_v2_codex.json)
+requested `gpt-6-sol` at the adapter's medium effort. The served Codex model is unverified.
+The studies differed in date, environment and repetitions. They cannot establish a model ranking.
 
-**Status:** First run complete and frozen (run `20260927T192610Z-26ffea4d`). The harness is a small standard-library Python package that runs coder → tests → independent review → bounded revision, records every call and audits the run afterwards. Under active development: later commits added a coder mode that can read files and run the visible tests (a tool loop) and a config that uses the existing Codex CLI agent as coder, each exercised only in a short smoke run.
+![The September reviewer flagged truncate_words, word_frequencies and roman_to_int. November had five successful retries and one ungraded chunked episode.](docs/figures/outcomes.png)
 
-## The first run
+## What changed with review?
 
-[`results/runs/20260927T192610Z-26ffea4d/`](results/runs/20260927T192610Z-26ffea4d/): Claude Haiku 4.5
-writes each solution in one tool-less call. Claude Sonnet 5 reviews it in a separate call with no
-shared context, and a flagged solution gets one revision. 12 small Python tasks, one episode each.
-Each task has visible acceptance tests and a hidden held-out suite that no agent sees.
+**September.** The frozen rule blocked a candidate if any medium- or high-severity finding had
+confidence of at least 0.6. Four reviews requested changes, but only three crossed that threshold.
+Blocking them left nine accepted submissions with no observed hidden failures. Allowing one revision
+restored acceptance to 12. It fixed `truncate_words`, left the failing `word_frequencies` code
+byte-identical and corrected a `roman_to_int` error beyond the hidden suite.
 
-- **Deterministic tests:** 12/12 Haiku solutions passed the visible acceptance tests. **2 of those
-  12 failed the hidden tests**, i.e. they had defects the acceptance tests missed.
-- **Independent review:** Sonnet flagged 3 of the 12 test-passing solutions. The flags covered **both
-  hidden-test-failing solutions (2/2 confirmed, 0 missed)** and 1 of the 10 hidden-test-passing
-  solutions (unconfirmed). On post-hoc inspection (not a metric; see the
-  [notes](results/runs/20260927T192610Z-26ffea4d/posthoc_notes.md)), both confirmed findings
-  described the defect the failing hidden test checks.
-- **Revision:** one bounded revision fixed 1 of the 2 confirmed defects. The other revision
-  returned byte-identical code. Accepted solutions that failed hidden tests: 2/12 with tests only,
-  0/9 with tests plus review, 1/12 with tests, review and revision.
-- **Overhead:** reviewing cost more than coding. Review took 454 s against 333 s of coding (1.36×)
-  and 114k against 93k CLI-reported tokens (input including cache reads, plus output; 1.23×). Review
-  plus revision came to 1.57× the coding time and 1.45× the coding tokens.
-- **Validity:** 0 provider, system or protocol failures and 0 control violations in 27 model calls.
-  A post-hoc audit rebuilt all 27 prompts from the recorded inputs, matched each hash, and found no
-  hidden-test file names, test names or failing-test identifiers in any of them (the check is
-  name-based, not content-based).
+**November.** Thirty first attempts succeeded. Six returned two messages where exactly one was
+required. Five retries recovered and the retry for `chunked-r2` also broke the contract. That
+episode has no code grade or review. The 77 recorded invocations comprise **42 coding calls and
+35 reviews**. Review changed no decisions. The 825.041 review seconds added 1.507 times the
+coding time. All 42 coding calls were unpriced, so total dollar cost is unknown.
 
-These are counts from one run with one coder model and one reviewer model, not general rates. The
-12 tasks were **intentionally designed** so that each written spec names edge cases (Unicode, input
-validation, whitespace, mutation) that the visible tests do not exhaustively cover. Every number
-above is in [`results/latest_metrics.json`](results/latest_metrics.json) and
-[`results/latest_summary.md`](results/latest_summary.md).
+**Why zero observed failures still leaves uncertainty.** The 35 grades cover 12 tasks and 31
+distinct submitted files. Reviewer sensitivity cannot be measured without a hidden failure.
+In a separate [post-hoc replay](results/release/replay.json), all three November `median`
+submissions and the reference returned infinity for two copies of `1e308`. The correct mean
+is finite. The example illustrates a gap in both review and testing. It leaves the original
+scores intact. See the [uncertainty figure](docs/figures/uncertainty.svg) and
+[time and token comparison](docs/figures/overhead.svg).
 
-## How one episode works
+## Verify offline
 
-```
-spec + starter + visible tests ─► coder (Haiku, no tools) ─► frozen commit in a private git repo
-      ─► visible tests + hidden tests, each in a fresh directory (hidden results never reach an agent)
-      ─► if visible pass: reviewer (Sonnet, separate call) sees spec + code + visible tests only
-      ─► frozen flag rule: any finding with severity high/medium and confidence ≥ 0.6
-      ─► if flagged: one revision from the findings ─► re-run both suites
-```
-
-Configurations are scored on the same coder output: **A** accepts if the visible tests pass; **B**
-also requires that the review does not flag; **C** is B plus one revision. Every call is classified
-as ok, a system failure (timeout, CLI or provider error, rate limit, control violation) or a
-protocol failure (malformed output), with one counted retry. Every Claude call is also checked for
-undeclared models, advisor use or tool use.
-
-## Reproduce
+From the repository root with Python 3.11 or newer, the following read-only check needs only
+the standard library. It recomputes both studies from their original ledgers, checks the
+archived metrics field by field, and verifies the derived files and receipt hashes.
 
 ```bash
-python3 -m pip install -e .          # stdlib + pytest only
-python3 -m pytest -q                 # 69 offline tests, no model calls
+PYTHONPATH=src python3 -X utf8 -m agent_reliability.analysis.release
 ```
 
-Run the protocol audit directly on the committed first run in read-only mode:
+For a full code replay and test suite, use an isolated environment with pytest. The tested
+publication environment uses Python 3.12 and the [pinned packages](requirements-release.txt).
+Replay executes the inspected submissions as the current user. Temporary directories do not
+sandbox arbitrary code.
 
 ```bash
-PYTHONPATH=src python3 -m agent_reliability.analysis.protocol_checks --check-only results/runs/20260927T192610Z-26ffea4d
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-release.txt
+PYTHONPATH=src .venv/bin/python -X utf8 -m agent_reliability.analysis.release --replay
+.venv/bin/python -X utf8 -m pytest -q
 ```
 
-The JSON report shows 12 episodes, 27 of 27 prompts reconstructed, and 27 missing raw traces in a
-fresh public checkout. It reports whether the available checks passed, covering prompt hashes,
-hidden-test leakage, recorded call metadata, frozen task and config hashes, and attempt records.
-The command exits 1 when the audit detects a problem or the run was stopped.
+No provider account or model calls are needed. [Reproduction instructions](docs/reproduction.md)
+cover figure and PDF generation, Git history and optional private-event verification.
 
-Full verification of raw CLI events requires the original `raw/` files, which contain session IDs
-and local paths and are excluded from the public checkout. The recorded `protocol_audit.json`
-captures the original audit with those traces present.
+## Evidence and limits
 
-To regenerate metrics and an on-disk audit report, work on a copy. The analysis code's cost fields
-have been renamed since the first run:
+- The [audit](docs/evidence.md) matched both original configurations, all 60 task files, 104
+  primary prompt hashes and 97 workspace commits. The November run reports a dirty tree.
+  The exact changes at execution time are unknown.
+- Local verification reconciled all 77 target event streams and 23 from an
+  [unfinished batch](results/runs/20261129T193937Z-99cc8e25-full/). This earlier batch and
+  all smoke runs are excluded. Private events stay outside Git. The [receipt](results/release/raw_audit.json)
+  records hashes and aggregate checks. September's 27 private streams were unavailable.
+- The [methods](docs/methodology.md) explain selection, paired policies, dependence and statistical
+  uncertainty. These are intentionally constructed tasks with no independent correctness labels.
+  The release reuses recorded model outputs.
+- Use the [release metrics](results/release/metrics.json) and [evidence ledger](results/release/audit.json)
+  for the comparison. The historical `results/latest_*` files describe November only. Their
+  autogenerated model label includes a Codex request, and their zero-width bootstrap intervals
+  cannot bound unseen failures.
 
-```bash
-cp -r results/runs/20260927T192610Z-26ffea4d /tmp/arl-check
-PYTHONPATH=src python3 -m agent_reliability analyze /tmp/arl-check --no-latest
-PYTHONPATH=src python3 -m agent_reliability.analysis.protocol_checks /tmp/arl-check
-```
-
-Checked on 2026-10-06: every count and ratio in the regenerated `metrics.json` matched the committed
-file; the cost section has a different schema (renamed keys plus added pricing fields).
-A new experiment needs a logged-in Claude Code CLI and writes a new run directory:
-
-```bash
-PYTHONPATH=src python3 -m agent_reliability run --config configs/cross_review_v1.json
-```
-
-## What these results do not show
-
-- **That independent review improves coding agents in general.** One coder model, one reviewer
-  model (both Claude, different sizes), 12 tasks, and one repetition.
-- **Rates with useful precision.** The task-clustered bootstrap 95% intervals are wide: [0, 0.42]
-  for the hidden-defect rate among test-passing solutions, and [0, 0.50] for the flag rate.
-- **That the hidden tests are complete ground truth.** The experimenter wrote them; nobody labelled
-  them independently. Visible suites are three happy-path tests per task; hidden suites have 3 to 13.
-  The one "unconfirmed" flag (`roman_to_int('III\n')` raises `KeyError`, not the specified
-  `ValueError`) reproduces on inspection as a real spec violation that the hidden tests do not
-  cover. See [post-hoc notes](results/runs/20260927T192610Z-26ffea4d/posthoc_notes.md). The metric
-  still counts it as unconfirmed, because that rule was fixed before the run.
-- **How often acceptance tests miss defects in real projects.** The tasks were built to leave that
-  gap open.
-- **Money.** Costs are CLI-reported tokens and list-price metadata ($0.28 for coding, $0.57 for
-  review plus revision), not invoices.
-- **Agentic coding.** The first run's coder made one tool-less call per task. The model-identity
-  control accepts CLI aliases, so the same alias resolving to a different model version across runs
-  would not be caught.
-
-Besides the two-task pipeline smoke run made just before the first run, two later smoke runs are
-committed under `results/runs/` (a one-episode tool-loop run and a
-six-episode run with a Codex coder). They exercise new code paths, are not audited to the same
-standard (both smoke runs were made from a dirty tree, and the Codex run also has no protocol audit), and do not change
-the numbers above. In the Codex run all 3 flags were unconfirmed, a reminder that unconfirmed flags
-can be frequent.
-
-## Motivation and lineage
-
-This project continues three earlier repositories of mine. It reuses and rewrites ideas from them;
-it does not merge them. See [docs/provenance.md](docs/provenance.md) for commits and a file-level map.
-
-- **[agent-workflow-orchestrator](https://github.com/retinapeg/agent-workflow-orchestrator)** supplied the coding workload. Its `VALIDATION.md` records one live
-  run in which *"the Codex review found a real Unicode lowercasing edge case in Claude's initial
-  implementation; Claude accepted and fixed it during revision."* That single documented observation
-  prompted this experiment; it is not treated as evidence of a rate.
-- **[agentic-physics-bench](https://github.com/retinapeg/agentic-physics-bench)** supplied the validity discipline. The lesson was that aggregate scores
-  are not evidence if the trace is contaminated: there, a server-side advisor had silently added a
-  second model to "tool-less" calls. Here every call is checked for that.
-- **[institutional-workbench](https://github.com/retinapeg/institutional-workbench)** supplied the failure taxonomy that separates model failures from
-  system and protocol failures.
-
-## Documentation
-
-- [docs/architecture.md](docs/architecture.md): diagram, control flow, where each check happens,
-  and the shortcuts taken
-- [docs/methodology.md](docs/methodology.md): tasks, configurations, outcome definitions and
-  statistical limitations
-- [docs/provenance.md](docs/provenance.md): source commits, what was adapted, what was left out
-- [results/latest_summary.md](results/latest_summary.md): generated answers to the ten result questions
-
-## Layout
-
-```
-configs/                              frozen experiment configs (models, flag rule, retries):
-                                      cross_review_v1 (first run), _tool_loop_v1, _v2_codex
-experiments/coding_cross_review/tasks 12 tasks: spec, starter, visible tests, hidden tests, reference
-src/agent_reliability/
-  agents/        Claude/Codex CLI agents (tool-less and tool-loop) + scripted test agent
-  environments/  tasks, private git workspace, solution extraction
-  verifiers/     pytest in a fresh directory, JUnit parsing
-  review/        review prompt, strict JSON parsing, frozen flag rule
-  reliability/   failure taxonomy and per-call control checks
-  runners/       one episode: code → verify → review → revise
-  traces/        write-once run directories, append-only JSONL
-  analysis/      metrics, summary, post-hoc protocol audit
-  pricing.py     list-price cost estimates from token counts
-results/runs/<run_id>/                run.json, attempts.jsonl, episodes.jsonl, metrics, summary,
-                                      protocol audit (all but the Codex smoke run), post-hoc notes (first run)
-```
-
-MIT licensed.
+[Harness architecture](docs/architecture.md) · [Project lineage](docs/provenance.md) · [MIT license](LICENSE)

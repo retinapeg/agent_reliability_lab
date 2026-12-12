@@ -1,0 +1,21 @@
+# Tested release environment on CPython 3.12.14. The public metrics check uses only stdlib.
+# Test suite and offline grade replay
+pytest==9.2.0
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
+# Figures
+matplotlib==3.11.2
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.67.0
+kiwisolver==1.5.1
+numpy==2.5.5
+pillow==13.0.0
+pyparsing==3.3.3
+python-dateutil==2.9.0.post0
+six==1.17.0
+# Printable report
+reportlab==4.4.9
+charset-normalizer==3.5.3

@@ -1,0 +1,3 @@
+output/pdf/*.pdf binary
+/.DS_Store export-ignore
+docs/figures/*.svg linguist-generated=true
