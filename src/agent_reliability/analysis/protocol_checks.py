@@ -22,17 +22,28 @@ import json
 import re
 from pathlib import Path
 
-from ..environments.coding.environment import HIDDEN, VISIBLE, Task
+from ..environments.coding.environment import HIDDEN, VISIBLE, Task, load_tasks
 from ..reliability.failures import classify_codex_events
 from ..review.reviewer import Finding, FlagRule, build_review_prompt, build_revision_prompt
 from ..runners.cross_review import TOOLS, build_agent_prompt, build_coder_prompt
 from ..traces.store import load_episodes, sha256_text
 
 
-def _hidden_only_names(task: Task) -> list[str]:
-    hidden = set(re.findall(r"def (test_\w+)", (task.root / HIDDEN).read_text()))
-    visible = set(re.findall(r"def (test_\w+)", (task.root / VISIBLE).read_text()))
-    return sorted(hidden - visible)
+def _hidden_markers(tasks_dir: Path) -> tuple[dict[str, set[str]], int]:
+    """Scan across tasks too. Names shared with visible tests are ambiguous."""
+    hidden_names, visible_names = set(), set()
+    markers = {HIDDEN, "test_hidden"}
+    local = {}
+    for task in load_tasks(tasks_dir):
+        suite = (task.root / HIDDEN).read_text()
+        markers.add(suite.strip())
+        hidden = set(re.findall(r"def (test_\w+)", suite))
+        visible = set(re.findall(r"def (test_\w+)", (task.root / VISIBLE).read_text()))
+        local[task.task_id] = hidden - visible
+        hidden_names.update(hidden)
+        visible_names.update(visible)
+    exclusive = hidden_names - visible_names
+    return {t: names | markers | exclusive for t, names in local.items()}, len(exclusive)
 
 
 def _walk(obj, path=""):
@@ -76,6 +87,10 @@ def raw_trace_problems(events: list[dict], models: list[str] | None = None) -> l
 
 def completeness_problems(meta: dict, episodes: list[dict]) -> list[str]:
     """An interrupted runner can append a partial row labelled complete in finally."""
+    def verified(block):
+        return all((block.get(k) or {}).get("tests", 0) > 0
+                   and isinstance(block[k].get("passed"), bool) for k in ("visible", "hidden"))
+
     problems = []
     if "started_at" in meta and not meta.get("finished_at"):
         problems.append("missing run finished_at")
@@ -86,20 +101,20 @@ def completeness_problems(meta: dict, episodes: list[dict]) -> list[str]:
     for e in episodes:
         if e["run_id"] != meta["run_id"] or e["episode_id"] != f"{e['task_id']}-r{e['rep']}":
             problems.append(f"{e['episode_id']}: inconsistent run, task or repetition")
+        if not e["calls"] or e["calls"][0]["role"] != "coder":
+            problems.append(f"{e['episode_id']}: missing initial coder call")
         if e["status"] != "complete":
             continue
         review = e["review"] or {}
         revision = e["revision"] or {}
         roles = {c["role"] for c in e["calls"] if c["failure"] is None}
-        if ("coder" not in roles or not (e["coder"] or {}).get("code")
-                or any((e[k] or {}).get("tests", 0) <= 0 for k in ("visible", "hidden"))):
+        if "coder" not in roles or not (e["coder"] or {}).get("code") or not verified(e):
             problems.append(f"{e['episode_id']}: complete without verification")
         elif e["visible"]["passed"] and not (review.get("performed") and "reviewer" in roles):
             problems.append(f"{e['episode_id']}: complete without required review")
         elif (review.get("flagged") and meta["config"].get("revision", True)
               and not ("reviser" in roles and revision.get("triggered") and revision.get("code")
-                       and all((revision.get(k) or {}).get("tests", 0) > 0
-                               for k in ("visible", "hidden")))):
+                       and verified(revision))):
             problems.append(f"{e['episode_id']}: complete without required revision")
     return problems
 
@@ -113,20 +128,22 @@ def audit(run_dir: Path, root: Path, *, check_raw: bool = True) -> dict:
     episodes = load_episodes(run_dir)
     problems = completeness_problems(meta, episodes)
     n_prompts = n_calls = raw_missing = 0
+    markers, name_count = _hidden_markers(root / cfg["tasks_dir"])
 
     for e in episodes:
         task = Task(e["task_id"], root / cfg["tasks_dir"] / e["task_id"])
-        forbidden = [HIDDEN, "test_hidden", (task.root / HIDDEN).read_text().strip()]
-        forbidden += _hidden_only_names(task)
-        forbidden += (e.get("hidden") or {}).get("failed_tests") or []
+        forbidden = markers[task.task_id].union((e.get("hidden") or {}).get("failed_tests") or [])
         prompts: dict[str, str] = {"coder": build_coder_prompt(task)}
         code = (e["coder"] or {}).get("code")
-        if code is not None and e["visible"] and e["visible"]["passed"]:
+        if code is not None and (e["visible"] or {}).get("passed"):
             prompts["reviewer"] = build_review_prompt(task.spec, code, task.visible_tests,
                                                       e["visible"])
             findings = [Finding(**f) for f in (e["review"] or {}).get("findings") or []]
             blocking = [f for f in findings
                         if f.severity in rule.severities and f.confidence >= rule.min_confidence]
+            if ((e["review"] or {}).get("performed")
+                    and e["review"].get("flagged") is not bool(blocking)):
+                problems.append(f"{e['episode_id']}: flag disagrees with the configured rule")
             prompts["reviser"] = build_revision_prompt(task.spec, code, blocking)
         coder = e["coder"] or {}
         steps = coder.get("steps")
@@ -153,6 +170,10 @@ def audit(run_dir: Path, root: Path, *, check_raw: bool = True) -> dict:
                     problems.append(f"{where}: hidden-test marker in prompt")
             if call["failure"] == "control_violation" or call["violations"]:
                 problems.append(f"{where}: control violation {call['violations']}")
+            if call["provider"] != "scripted":
+                spec = cfg["reviewer" if call["role"] == "reviewer" else "coder"]
+                if call["model"] != spec["model"] or call["provider"] != spec["provider"]:
+                    problems.append(f"{where}: declared model or provider differs from config")
             if call["failure"] is None and call["provider"] != "scripted":
                 models = call.get("models_used") or []
                 want = expected_model[call["role"]]
@@ -192,7 +213,7 @@ def audit(run_dir: Path, root: Path, *, check_raw: bool = True) -> dict:
         problems.append("attempts.jsonl and episodes.jsonl disagree")
 
     return {"run_id": meta["run_id"], "episodes": len(episodes), "calls": n_calls,
-            "prompts_reconstructed": n_prompts,
+            "prompts_reconstructed": n_prompts, "hidden_only_names": name_count,
             "raw_traces_missing": raw_missing if check_raw else None,
             "stopped": meta.get("stopped"),
             "problems": problems, "passed": not problems and not meta.get("stopped")}

@@ -71,6 +71,7 @@ def test_public_ledger_and_evidence():
         assert audit_row["workspace_commits_matched"] == commits
         assert audit_row["calls"] == audit_row["prompts_matched"] == prompts
         assert audit_row["task_files"] == 60 and not audit_row["problems"]
+        assert audit_row["hidden_only_names"] == 47
     pairs = studies["post_hoc_smoke_pairs"]
     same = [p for p in pairs if p["same_source"] and p["same_review_prompt"]]
     assert len(pairs) == 6 and len(same) == 4
@@ -171,6 +172,7 @@ def test_held_out_marker_even_if_prompt_hash_agrees(tmp_path, monkeypatch):
     report = audit(path, root, check_raw=False)
     assert report["prompts_reconstructed"] == 27
     assert any("truncate_words" in p and "hidden-test marker" in p for p in report["problems"])
+    assert any("median" in p and "hidden-test marker" in p for p in report["problems"])
 
 
 def test_replay_fails_before_execution_if_inputs_change(tmp_path, monkeypatch):

@@ -255,6 +255,7 @@ def check_run(root: Path, name: str) -> tuple[list[dict], dict]:
             len(files) for files in meta["tasks"].values()
         ),
         "workspace_commits_matched": commits, "calls": report["calls"],
+        "hidden_only_names": report["hidden_only_names"],
         "prompts_matched": report["prompts_reconstructed"], "problems": report["problems"],
         "reviewed": sum(bool((e["review"] or {}).get("performed")) for e in episodes),
         "started_at": meta["started_at"], "finished_at": meta.get("finished_at"),

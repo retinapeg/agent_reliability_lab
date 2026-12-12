@@ -1,7 +1,7 @@
 """Aggregate episode records into the headline metrics and a plain-English summary.
 
-Reads only `results/runs/<run_id>/{run.json,episodes.jsonl}`; never calls a model. Every number in
-results/latest_summary.md and the README comes from `compute_metrics`.
+Uses the run metadata and recorded episodes, plus optional local prices. Never calls a model.
+The comparative release separately verifies original metrics and replays stored grades.
 
 Statistical approach follows agentic-physics-bench `analyze_v2.py`: counts with explicit
 denominators first; a task-clustered percentile bootstrap only when there are enough tasks, and
@@ -13,10 +13,12 @@ from __future__ import annotations
 import json
 import random
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from ..pricing import LABEL, PriceTable, default_pricing_path, load_price_table, price_call
 from ..traces.store import load_episodes
+from .protocol_checks import completeness_problems
 
 MIN_TASKS_FOR_CI = 10
 
@@ -243,6 +245,8 @@ def compute_metrics(episodes: list[dict], table: PriceTable | None = None) -> di
 
 def _cost(c: dict) -> str:
     """"$X (k/n calls priced)"; "not reported" when no call is priced. Never $0.0000 for unknown."""
+    if not c["calls"]:
+        return "not applicable (no calls)"
     if not c["calls_priced"]:
         return f"not reported (0/{c['calls']} calls priced)"
     return f"${c['cost_usd']:.4f} ({c['calls_priced']}/{c['calls']} calls priced)"
@@ -250,11 +254,10 @@ def _cost(c: dict) -> str:
 
 def _cross_check(x: dict) -> str:
     if not x["calls"]:
-        return ("- Claude cross-check: no call has both a CLI-reported cost and a token-based "
-                "estimate.")
+        return "- A price cross-check is unavailable because no call has both figures."
+    gap = f" (estimate {x['gap_pct']:+.1f}%)" if x["gap_pct"] is not None else ""
     line = (f"- Claude cross-check ({x['calls']} calls with both figures): CLI-reported "
-            f"${x['cli_reported_usd']:.4f} vs API estimate ${x['api_estimate_usd']:.4f} "
-            f"(estimate {x['gap_pct']:+.1f}%). A big gap means a wrong price.")
+            f"${x['cli_reported_usd']:.4f} vs API estimate ${x['api_estimate_usd']:.4f}{gap}.")
     if x["no_cache_split"]:
         line += (f" {x['no_cache_split']} of these calls recorded no 5m/1h cache-write split and "
                  "were estimated at the 5m rate, which understates 1h cache writes.")
@@ -265,105 +268,168 @@ def _yn(v) -> str:
     return {True: "pass", False: "FAIL", None: "—"}[v]
 
 
+def _ratios(extra: float | None) -> str:
+    if extra is None:
+        return "The ratio to coding alone is undefined."
+    return f"That adds {extra:.3f}× the coding baseline for {1 + extra:.3f}× total."
+
+
+def _revision_text(c: dict) -> str:
+    if not c["revisions_triggered"]:
+        return "No revisions were triggered. Revision effectiveness is unmeasured."
+    if not c["revisions_completed"]:
+        return f"Policy C triggered {c['revisions_triggered']} revisions. None completed."
+    return (f"Policy C completed {c['revisions_completed']}/{c['revisions_triggered']} revisions. "
+            f"{c['fixed']} turned a hidden-test failure into a pass and {c['regressed']} turned "
+            f"a pass into a failure. {c['revised_visible_pass']}/{c['revisions_completed']} "
+            "revised candidates passed the visible tests.")
+
+
 def render_summary(meta: dict, m: dict) -> str:
     cfg = meta["config"]
-    o, a, b, c = m["overhead"], m["config_A"], m["config_B"], m["config_C"]
+    o, c = m["overhead"], m["config_C"]
     ro = m["review_outcomes"]
-    fails = ", ".join(f"{k}: {v}" for k, v in sorted(m["call_failures"].items())) or "none"
+    fails = ", ".join(f"{v} `{k}`" for k, v in sorted(m["call_failures"].items()))
+    roles = ", ".join(f"{r['calls']} {k}" for k, r in m["cost_by_role"].items())
+    policies = []
+    for label in "ABC":
+        policy = m["config_" + label]
+        n = policy["accepted"]
+        policies.append(f"{label} {policy['accepted_hidden_fail']}/{n}" if n else
+                        f"{label} had no accepted candidates")
+    wall = "Run wall time is unavailable."
+    if meta.get("started_at") and meta.get("finished_at"):
+        duration = datetime.fromisoformat(meta["finished_at"]) - datetime.fromisoformat(
+            meta["started_at"]
+        )
+        wall = f"Run timestamps span {duration.total_seconds():,.0f} s including non-CLI work."
+    model_notes = []
+    if any(cfg[role]["provider"] == "codex_cli" for role in ("coder", "reviewer")):
+        model_notes.append("- Codex records the requested model. The served model is unverified.")
+    if meta.get("claude_models"):
+        names = ", ".join(f"`{name}`" for name in meta["claude_models"])
+        model_notes.append(f"- Claude CLI usage metadata reported {names}.")
+    version = m["pricing"]["version"]
+    pricing = (f"{m['cost_label']}, price table version {version}" if version else
+               "list-price metadata with no versioned price table")
+    status = ", ".join(f"{v} `{k}`" for k, v in m["status"].items())
+    tasks = len(meta["tasks"]) if "tasks" in meta else m["tasks"]
+    reps = cfg.get("repetitions", 1)
+    repetitions = "one repetition" if reps == 1 else f"{reps} repetitions"
+    warnings = meta.get("incomplete", [])
     lines = [
-        f"# Latest result — run `{meta['run_id']}`",
+        f"# Run `{meta['run_id']}`",
         "",
-        "Generated by `python -m agent_reliability analyze` from "
-        f"`results/runs/{meta['run_id']}/episodes.jsonl`. No model was called to produce this file.",
+        *(["> **Incomplete run.** Counts below describe stored rows only.",
+           *(f"> - {msg}" for msg in warnings), ""] if warnings else []),
+        ("Generated by `python -m agent_reliability analyze` from "
+        f"`results/runs/{meta['run_id']}/episodes.jsonl` without model calls."),
         "",
         "## 1. What did we test?",
         "",
-        "Whether an independent second-agent review flags defects in coding-agent solutions that "
+        ("Whether an independent second-agent review flags defects in coding-agent solutions that "
         "already pass the task's deterministic acceptance tests, and what that review costs. "
-        "Ground truth for \"defect\" is a held-out hidden test suite per task, written by the "
-        "experimenter alongside the specification and never shown to either agent.",
+        "The harness excludes the experimenter's hidden tests and their results from agent "
+        "prompts. These tests cover only part of each specification."),
         "",
         "## 2. How many coding tasks?",
         "",
-        f"{m['tasks']} tasks, {m['episodes']} episodes ({cfg.get('repetitions', 1)} per task). "
-        f"Episode status: {m['status']}.",
+        (f"The plan called for {repetitions} on each of {tasks} tasks. "
+        f"Of {m['episodes']} recorded episodes ({status or 'no outcomes'}), "
+        f"{m['code_produced']} produced a graded candidate and "
+        f"{m['episodes'] - m['code_produced']} remained ungraded."),
         "",
         "## 3. Which models and configurations?",
         "",
-        f"- Coder: `{cfg['coder']['provider']}` model `{cfg['coder']['model']}`, mode "
+        f"- The coder requested `{cfg['coder']['model']}` via `{cfg['coder']['provider']}` in mode "
         f"`{cfg.get('coder_mode', 'one_shot')}`"
-        + (f" (at most {cfg.get('max_tool_steps', 5)} tool steps: read a workspace file, write "
-           "solution.py, run the visible tests)." if cfg.get("coder_mode") == "tool_loop" else "."),
-        f"- Reviewer: `{cfg['reviewer']['provider']}` model `{cfg['reviewer']['model']}` "
-        "(separate call, no shared context).",
-        f"- Models reported by the CLI usage metadata: {', '.join(meta.get('models_observed', [])) or 'n/a'}.",
-        "- A: accept if visible tests pass. B: A plus review must not flag. "
-        "C: if B flags, one revision from the findings, accept if visible tests still pass.",
-        f"- Flag rule (frozen in config): a finding with severity in {cfg['flag_rule']['severities']} "
-        f"and confidence ≥ {cfg['flag_rule']['min_confidence']}.",
+        + (f" (up to {cfg.get('max_tool_steps', 5)} tool steps)."
+           if cfg.get("coder_mode") == "tool_loop" else "."),
+        (f"- The separate reviewer call requested `{cfg['reviewer']['model']}` via "
+        f"`{cfg['reviewer']['provider']}`."),
+        *model_notes,
+        ("- Policy A requires a visible pass. B also requires review without a blocking flag. "
+        "C allows one revision after a flag and accepts it if visible tests pass."),
+        (f"- A finding blocks acceptance at severity {' or '.join(cfg['flag_rule']['severities'])} "
+        f"and confidence ≥ {cfg['flag_rule']['min_confidence']}."),
         "",
         "## 4. How many passed deterministic tests?",
         "",
-        f"{m['visible_pass']}/{m['episodes']} candidates passed the visible acceptance tests. "
-        f"Of those, {m['visible_pass_hidden_fail']}/{m['visible_pass']} failed at least one hidden "
-        "test (a defect the acceptance tests missed).",
+        (f"{m['visible_pass']}/{m['code_produced']} graded candidates passed the visible tests."
+         if m["code_produced"] else "No candidates were graded."),
+        (f"Of those, {m['visible_pass_hidden_fail']}/{m['visible_pass']} failed a hidden test."
+         if m["visible_pass"] else "There were no visible passes to assess."),
         "",
         "## 5. How many additional issues did independent review identify?",
         "",
-        f"The reviewer flagged {m['flagged']}/{m['reviewed']} reviewed test-passing candidates "
-        f"({m['flagged_actionable']} with a concrete failing input for every blocking finding). "
-        f"Blocking-finding categories: {m['flag_categories'] or 'none'}.",
+        (f"The frozen rule flagged {m['flagged']}/{m['reviewed']} reviewed candidates."
+         if m["reviewed"] else "No candidates were reviewed.")
+        + (f" In {m['flagged_actionable']} flagged cases each blocking finding named a failing "
+           f"input. Categories included {', '.join(m['flag_categories'])}."
+           if m["flagged"] else ""),
         "",
         "## 6. Were those findings verified?",
         "",
-        "Against the hidden tests, at the candidate level (not finding-by-finding):",
+        ("Agreement is scored per candidate. A flag can describe a different issue from the one "
+        "detected by a hidden test."),
         "",
         f"- flagged and hidden tests fail (**confirmed**): {ro['confirmed']}",
-        f"- flagged but hidden tests pass (**unconfirmed**; possible false positive, or a defect "
-        f"the hidden tests also miss): {ro['unconfirmed']}",
+        f"- flagged and hidden tests pass (**unconfirmed**): {ro['unconfirmed']}",
         f"- not flagged but hidden tests fail (**missed**): {ro['missed']}",
         f"- not flagged and hidden tests pass: {ro['clean_approve']}",
         "",
-        f"Accepted candidates with a hidden-test failure: A {a['accepted_hidden_fail']}/{a['accepted']}, "
-        f"B {b['accepted_hidden_fail']}/{b['accepted']}, C {c['accepted_hidden_fail']}/{c['accepted']}.",
+        f"Hidden failures among accepted candidates by policy — {', '.join(policies)}.",
         "",
-        f"Revision (C): {c['revisions_triggered']} triggered, {c['revisions_completed']} completed; "
-        f"{c['fixed']} turned a hidden-test failure into a pass, {c['regressed']} turned a pass into a "
-        f"failure; {c['revised_visible_pass']}/{c['revisions_completed']} revised candidates still "
-        "passed the visible tests.",
+        _revision_text(c),
         "",
         "## 7. What overhead did review create?",
         "",
-        f"- Wall-clock: coder calls {o['coder_seconds']:.0f} s total; review + revision calls "
-        f"{o['oversight_seconds']:.0f} s (ratio {o['seconds_ratio']}).",
-        f"- Tokens reported by the CLI (input incl. cache + output): coder {o['coder_tokens']:,}; "
-        f"review + revision {o['oversight_tokens']:,} (ratio {o['tokens_ratio']}).",
-        f"- Cost, {m['cost_label']}, price table version {m['pricing']['version']}: coder "
-        f"{_cost(o['coder_cost'])}; review + revision {_cost(o['oversight_cost'])}. A call's "
-        "cost is the CLI-reported figure when there is one, else an estimate from its tokens; "
-        "an unpriced call is left out, never counted as $0.",
+        (f"- Summed CLI elapsed time including retries was {o['coder_seconds']:.3f} s for coding "
+        f"and {o['oversight_seconds']:.3f} s for review and revision. "
+        f"{_ratios(o['seconds_ratio'])} {wall}"),
+        (f"- The CLI reported {o['coder_tokens']:,} coding tokens and {o['oversight_tokens']:,} "
+        f"review and revision tokens (input including cache, plus output). "
+        f"{_ratios(o['tokens_ratio'])}"),
+        (f"- Cost, {pricing}, coder {_cost(o['coder_cost'])}; review + revision "
+        f"{_cost(o['oversight_cost'])}. Totals include reported prices or token estimates where "
+        "available. Incomplete coverage leaves the full cost unknown."),
         _cross_check(m["cost_cross_check"]),
         "",
         "## 8. What system/provider/protocol failures occurred?",
         "",
-        f"{m['calls']} model calls; failures by class: {fails}; retries used: {m['retries']}.",
+        f"{m['calls']} recorded calls ({roles or 'no roles'}) include {m['retries']} retries. "
+        + (f"Failures included {fails}." if fails else "No call failures were recorded."),
         "",
         "## Per-task outcomes",
         "",
-        "| task | visible | hidden | review | outcome | categories | revised visible | revised hidden |",
+        ("| task or episode | visible | hidden | review | outcome | categories | revised visible "
+        "| revised hidden |"),
         "|---|---|---|---|---|---|---|---|",
     ]
-    for r in m["per_task"]:
-        review = "flag" if r["flagged"] else ("ok" if r["reviewed"] else "—")
-        lines.append(f"| {r['task_id']} | {_yn(r['visible_pass'] if r['code'] else None)} | "
-                     f"{_yn(r['hidden_pass'])} | {review} | {r['review_outcome'] or '—'} | "
+    episode_ids = meta.get("episode_ids")
+    for index, r in enumerate(m["per_task"]):
+        name = episode_ids[index] if episode_ids else r["task_id"]
+        review = "flag" if r["flagged"] else ("no flag" if r["reviewed"] else "—")
+        outcome = r["review_outcome"] or r["status"]
+        if r["status"] == "complete" and r["visible_pass"] and not r["reviewed"]:
+            outcome = "missing review"
+        if outcome == "clean_approve":
+            outcome = "hidden pass"
+        lines.append(f"| {name} | {_yn(r['visible_pass'] if r['code'] else None)} | "
+                     f"{_yn(r['hidden_pass'])} | {review} | {outcome} | "
                      f"{', '.join(r['categories']) or '—'} | {_yn(r['revised_visible_pass'])} | "
                      f"{_yn(r['revised_hidden_pass'])} |")
     if "bootstrap_95ci" in m:
         ci = m["bootstrap_95ci"]
-        lines += ["", f"Bootstrap 95% intervals ({ci['note']}): hidden-fail rate among "
-                  f"test-passing candidates {ci['visible_pass_hidden_fail_rate']}; flag rate "
-                  f"{ci['flag_rate_among_visible_pass']}."]
+        hidden = ci["visible_pass_hidden_fail_rate"]
+        flags = ci["flag_rate_among_visible_pass"]
+        method = ci["note"].partition(";")[0]
+        lines += ["", (f"Descriptive 95% intervals ({method}) were {hidden or 'unavailable'} for "
+                  f"hidden failures among visible passes and {flags or 'unavailable'} for flags "
+                  "among reviewed candidates.")]
+        if [0, 0] in (hidden, flags):
+            lines.append("A [0, 0] interval is degenerate. Resampling cannot introduce an event "
+                         "absent from every observed task. It gives no useful upper bound.")
     lines += ["", "## 9. What can we conclude?", "", *conclusions(m), "",
               "## 10. What can we NOT conclude?", "", *LIMITATIONS]
     return "\n".join(lines) + "\n"
@@ -371,44 +437,45 @@ def render_summary(meta: dict, m: dict) -> str:
 
 def conclusions(m: dict) -> list[str]:
     ro, out = m["review_outcomes"], []
-    out.append(f"- Under these conditions, {m['visible_pass_hidden_fail']} of {m['visible_pass']} "
-               "test-passing candidates had a defect detectable by the hidden tests, so the visible "
-               "acceptance tests alone did not establish correctness for these tasks.")
-    if ro["confirmed"]:
-        out.append(f"- Independent review flagged {ro['confirmed']} of those "
-                   f"{ro['confirmed'] + ro['missed']} defective test-passing candidates.")
+    if not m["visible_pass"]:
+        out.append("- Without a visible pass, this run cannot assess the review stage.")
+    elif not m["visible_pass_hidden_fail"]:
+        out.append("- No visible pass failed the hidden suite. Undetected defects remain possible.")
     else:
-        out.append("- Independent review did not flag any candidate that the hidden tests showed "
-                   "to be defective in this run.")
+        out.append(f"- Hidden tests found failures in {m['visible_pass_hidden_fail']} of "
+                   f"{m['visible_pass']} visible passes.")
+    failures = ro["confirmed"] + ro["missed"]
+    if failures:
+        out.append(f"- The rule flagged {ro['confirmed']} of {failures} reviewed candidates "
+                   "that failed hidden tests.")
+    else:
+        out.append("- Reviewer sensitivity is undefined because no reviewed candidate failed "
+                   "a hidden test.")
     if ro["unconfirmed"]:
-        out.append(f"- It also flagged {ro['unconfirmed']} candidate(s) the hidden tests did not "
-                   "fault; these are unconfirmed, not proven false positives.")
-    if m["overhead"]["seconds_ratio"] is not None:
-        out.append(f"- Oversight (review + revision) cost about {m['overhead']['seconds_ratio']}× "
-                   f"the coder's wall-clock time and {m['overhead']['tokens_ratio']}× its tokens.")
+        out.append("- A flag on a hidden pass remains unconfirmed. A real defect may still exist.")
     return out
 
 
 LIMITATIONS = [
-    "- Anything about models, tasks or reviewers in general: one coder model, one reviewer model, "
-    "one small set of experimenter-written pure-function tasks.",
-    "- A rate with useful precision: the task count is small; intervals, where shown, describe "
-    "these data only.",
-    "- That hidden tests are complete ground truth. They were written by the experimenter (not "
-    "independently labelled) and can miss defects, so \"unconfirmed\" flags may be real defects "
-    "and \"clean\" candidates may still be wrong.",
-    "- Finding-level precision: agreement is scored per candidate. A flagged candidate that fails "
-    "hidden tests may have been flagged for a different reason than the one the hidden tests catch.",
-    "- That the tasks resemble real engineering work. Specs deliberately name edge cases (Unicode, "
-    "validation, mutation) that the visible tests omit, which favours a careful reader.",
-    "- Cost in money: the figures are API-equivalent list prices, not charges.",
+    "- This small, constructed task set cannot establish general reliability or rank models.",
+    "- Repetitions reuse task prompts and tests. Intervals describe only these data.",
+    "- The experimenter wrote both suites. Passing them does not prove correctness.",
+    "- Candidate-level agreement cannot establish the accuracy of individual findings.",
+    "- The specs deliberately name edge cases that the visible tests omit.",
+    "- List prices and estimates do not establish actual charges.",
 ]
 
 
 def analyze(run_dir: Path) -> tuple[dict, str]:
     meta = json.loads((run_dir / "run.json").read_text())
     episodes = load_episodes(run_dir)
-    meta["models_observed"] = sorted({mdl for e in episodes for c in e["calls"]
-                                      for mdl in c.get("models_used") or []})
+    meta["episode_ids"] = [e["episode_id"] for e in episodes]
+    if "tasks" in meta:
+        meta["incomplete"] = completeness_problems(meta, episodes)
+        if meta.get("stopped"):
+            meta["incomplete"].append("The runner stopped the batch.")
+    meta["claude_models"] = sorted({mdl for e in episodes for c in e["calls"]
+                                    if c["provider"] == "claude_cli"
+                                    for mdl in c.get("models_used") or []})
     m = compute_metrics(episodes)
     return m, render_summary(meta, m)

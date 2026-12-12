@@ -93,3 +93,25 @@ def test_available_streams_must_meet_provider_controls(tmp_path, smoke, role, ev
     assert any(reason in msg for msg in report["problems"])
     public = audit(tmp_path, ROOT, check_raw=False)
     assert public["passed"] and public["raw_traces_missing"] is None
+
+
+@pytest.mark.parametrize("change,reason", [
+    ("no_calls", "initial coder call"),
+    ("no_result", "without verification"),
+    ("flag_removed", "flag disagrees"),
+    ("wrong_request", "differs from config"),
+])
+def test_missing_or_inconsistent_stages(tmp_path, smoke, change, reason):
+    row = next(e for e in smoke if e["revision"]["triggered"])
+    if change == "no_calls":
+        row.update(status="protocol_failure", calls=[])
+    elif change == "no_result":
+        row["hidden"].pop("passed")
+    elif change == "flag_removed":
+        row["review"]["flagged"] = False
+    else:
+        row["calls"][0]["model"] = "wrong"
+    (tmp_path / "episodes.jsonl").write_text("".join(json.dumps(e) + "\n" for e in smoke))
+    report = audit(tmp_path, ROOT, check_raw=False)
+    assert not report["passed"]
+    assert any(reason in msg for msg in report["problems"])
